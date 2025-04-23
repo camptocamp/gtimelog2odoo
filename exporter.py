@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import argparse
-import sys
 import configparser
 
 from collections import namedtuple
@@ -11,12 +10,6 @@ from itertools import groupby
 from os import getenv
 from pathlib import Path
 
-try:
-    from tzlocal import get_localzone
-except ImportError:
-    print('you have to install tzlocal (pip install tzlocal)')
-    sys.exit()
-
 from wrappers.jira_client import JiraClient
 from wrappers.gtimelog_parser import GtimelogParser
 from wrappers.odoo_client import OdooClient
@@ -24,10 +17,6 @@ from wrappers.multi_log import MultiLog
 
 DEFAULT_CONFIG_PATH = Path(__file__).parent / 'gtimelogrc'
 DateWindow = namedtuple('DateWindow', 'start stop')
-
-tz = get_localzone()
-utcnow = datetime.now(tz)
-tz_offset = utcnow.utcoffset().total_seconds()
 
 
 class Utils:
@@ -126,7 +115,6 @@ class Utils:
 
         week, year = Utils.parse_week(args)
         result['date_window'] = DateWindow(*Utils.date_range_for_week(week, year))
-        result['tz_offset'] = tz_offset
 
         if config.has_section('gtimelog_exporter:aliases'):
             result['aliases'] = dict(config.items('gtimelog_exporter:aliases'))
