@@ -243,6 +243,11 @@ def main():
     config['jira_api_token'] = jira_api_token
     config['tempo_api_token'] = tempo_api_token
 
+    not_before = datetime.strptime('2019-04-01', '%Y-%m-%d').date()
+    if config['date_window'].start.date() < not_before:
+        raise Exception('This script is not intended to manage attendences '
+                        'prior to April 1st, 2019')
+
     # 2. Collect worklogs (TEMPO API) and link to issues (JIRA API)
     jira = JiraClient(config)
     jira_logs = jira.get_worklogs(config['date_window'])
