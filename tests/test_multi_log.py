@@ -1,6 +1,6 @@
 from datetime import date
 
-from wrappers.multi_log import MultiLog
+from gtimelog2odoo.wrappers.multi_log import MultiLog
 
 
 def make(**kw):

@@ -5,8 +5,8 @@ from unittest import mock
 import pytest
 from freezegun import freeze_time
 
-from exporter import DateWindow
-from wrappers.gtimelog_parser import GtimelogParser
+from gtimelog2odoo.exporter import DateWindow
+from gtimelog2odoo.wrappers.gtimelog_parser import GtimelogParser
 
 WINDOW = DateWindow(datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59, 59))
 
@@ -23,8 +23,8 @@ def parse():
     def _parse(entries, **config):
         window = SimpleNamespace(all_entries=lambda: iter(entries))
         with (
-            mock.patch("wrappers.gtimelog_parser.Settings"),
-            mock.patch("wrappers.gtimelog_parser.TimeLog") as timelog,
+            mock.patch("gtimelog2odoo.wrappers.gtimelog_parser.Settings"),
+            mock.patch("gtimelog2odoo.wrappers.gtimelog_parser.TimeLog") as timelog,
         ):
             timelog.return_value.window_for.return_value = window
             parser = GtimelogParser(config)

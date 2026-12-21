@@ -3,7 +3,7 @@ from datetime import date, datetime
 import pytest
 from freezegun import freeze_time
 
-from exporter import DateWindow, Utils
+from gtimelog2odoo.exporter import DateWindow, Utils
 
 
 class TestParseWeek:
@@ -117,7 +117,7 @@ class TestParseConfig:
 
 class TestReport:
     def _logs(self):
-        from wrappers.multi_log import MultiLog
+        from gtimelog2odoo.wrappers.multi_log import MultiLog
 
         d = date(2024, 1, 1)
         return [

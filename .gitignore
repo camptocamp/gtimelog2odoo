@@ -9,3 +9,8 @@ __pycache__/
 gtimelogrc
 
 set_passwords
+
+# build / environments
+dist/
+.venv/
+.coverage

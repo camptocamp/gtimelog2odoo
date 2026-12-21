@@ -3,11 +3,39 @@
 This helper is designed to push the attendances and worklogs from GTimeLog
 respectively to Odoo and Jira.
 
+## Installation
+
+The project is a Python package managed with [uv](https://docs.astral.sh/uv/).
+
+GTimeLog depends on PyGObject, which needs a few system packages to build.
+On Ubuntu 26.04:
+
+```
+sudo apt install cmake systemd-dev pkgconf libcairo2-dev \
+    gir1.2-girepository-2.0 libgirepository-2.0-dev
+```
+
+Then install the tool:
+
+```
+uv tool install git+https://github.com/camptocamp/gtimelog2odoo
+# with Odoo attendances support (deprecated)
+uv tool install "gtimelog2odoo[attendance] @ git+https://github.com/camptocamp/gtimelog2odoo"
+```
+
+Or, from a checkout, to develop:
+
+```
+uv sync
+uv run gtimelog2odoo -h
+uv run pytest
+```
+
 ## Usage
 
-> usage: exporter.py [-h] [-c CONFIG] [-w WEEK] [-y YEAR] [--no-interactive]
+> usage: gtimelog2odoo [-h] [-c CONFIG] [-w WEEK] [-y YEAR] [--no-interactive]
 
-* -c : Configuration file location (default: ./gtimelogrc)
+* -c : Configuration file location (default: `./gtimelogrc` if it exists, otherwise `~/.config/gtimelog/gtimelogrc`)
 * -w : Week number to synchronize (default: current week /!\ Python based)
 * -y : Year of the week to synchronize (default: current year)
 * --no-interactive : Do not prompt for passwords or confirmations
@@ -28,10 +56,11 @@ To submit TS to JIRA, use `--submit` option.
 
 ## Configuration file
 
-By default, the script will look for the configuration file in the same folder as itself.
+By default, the tool uses a `gtimelogrc` file in the current directory if there is one,
+otherwise GTimeLog's own configuration file (`~/.config/gtimelog/gtimelogrc`).
 You can change the location with the parameter described above.
 
-After getting the script, copy the file `gtimelogrc.example` to `gtimelogrc` and add your changes.
+Copy the content of `gtimelogrc.example` into your configuration file and add your changes.
 
 ### Aliases
 
@@ -47,7 +76,7 @@ You can also use `ODOO_PASSWORD`, `JIRA_API_TOKEN` and `TEMPO_API_TOKEN` environ
 In case the flag non-interactive is set, it is mandatory to use environment variables.
 
 TIP: copy `set_passwords.example` to `set_passwords` and modify it according to your LP passwords.
-Then run it to set all credentials on the fly with:
+Then source it to set all credentials on the fly with:
 
 ```
 . ./set_passwords
@@ -88,4 +117,3 @@ configuration option:
 * Check if conflicting worklogs could be updated instead of deleting and recreating them
 * Optimize logs aggregation
 * Better error management
-* Build a package
