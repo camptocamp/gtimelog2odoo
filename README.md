@@ -112,6 +112,10 @@ configuration option:
 * Log work to task aliased by `daily` with description "Daily Meeting"
   > daily: Daily Meeting
 
+## License
+
+MIT, see [LICENSE](LICENSE).
+
 ## Roadmap
 
 * Check if conflicting worklogs could be updated instead of deleting and recreating them

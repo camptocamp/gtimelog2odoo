@@ -1,3 +1,6 @@
+# Copyright 2019 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
 try:
     from gtimelog.settings import Settings
     from gtimelog.timelog import TimeLog
@@ -7,7 +10,7 @@ except ImportError:
 
 from datetime import date
 
-from .multi_log import MultiLog
+from .models import Worklog
 
 
 class GtimelogParser:
@@ -66,7 +69,7 @@ class GtimelogParser:
             if issue in self.aliases:
                 issue = self.aliases[issue]
             worklogs.append(
-                MultiLog(
+                Worklog(
                     None,
                     issue,
                     int(duration.total_seconds()),

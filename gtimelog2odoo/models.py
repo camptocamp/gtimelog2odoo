@@ -1,4 +1,8 @@
-class MultiLog:
+# Copyright 2019 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
+
+class Worklog:
     def __init__(self, _id, issue, duration, date, comment):
         self.id = int(_id) if _id else None
         self.issue = issue

@@ -1,6 +1,9 @@
+# Copyright 2026 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
 import pytest
 
-from gtimelog2odoo.wrappers.jira_client import JiraClient
+from gtimelog2odoo.jira import JiraClient
 
 convert = JiraClient.convert_seconds_to_jira_time
 

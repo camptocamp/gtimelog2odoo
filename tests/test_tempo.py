@@ -1,16 +1,19 @@
+# Copyright 2026 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
 from datetime import date
 from unittest import mock
 
 import pytest
 
-from gtimelog2odoo.wrappers.jira_client import JiraClient
-from gtimelog2odoo.wrappers.multi_log import MultiLog
+from gtimelog2odoo.models import Worklog
+from gtimelog2odoo.tempo import TempoClient
 
 
 @pytest.fixture
 def client():
     # bypass __init__, which logs in to Jira
-    client = JiraClient.__new__(JiraClient)
+    client = TempoClient.__new__(TempoClient)
     client.account_id = "acc"
     client.worklog_create_url = "https://tempo.example.com/worklogs"
     client.tempo_session = mock.Mock()
@@ -18,7 +21,7 @@ def client():
 
 
 def worklog():
-    return MultiLog(10, "ABC-1", 3600, date(2024, 1, 2), "work")
+    return Worklog(10, "ABC-1", 3600, date(2024, 1, 2), "work")
 
 
 def test_create_worklog_returns_response_on_success(client):

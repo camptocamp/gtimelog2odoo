@@ -5,6 +5,8 @@ authors = [
 ]
 description = "Push GTimeLog entries to Jira/Tempo worklogs and Odoo attendances"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["gtimelog", "jira", "tempo", "odoo"]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -29,7 +31,7 @@ homepage = "https://github.com/camptocamp/gtimelog2odoo"
 repository = "https://github.com/camptocamp/gtimelog2odoo"
 
 [project.scripts]
-gtimelog2odoo = "gtimelog2odoo.exporter:main"
+gtimelog2odoo = "gtimelog2odoo.cli:main"
 
 [dependency-groups]
 dev = [
@@ -54,6 +56,7 @@ packages = ["gtimelog2odoo"]
 [tool.hatch.build.targets.sdist]
 include = [
     "gtimelog2odoo",
+    "LICENSE",
     "README.md",
     "gtimelogrc.example",
 ]

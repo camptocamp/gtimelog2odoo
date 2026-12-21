@@ -1,6 +1,9 @@
+# Copyright 2026 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
 from datetime import date
 
-from gtimelog2odoo.wrappers.multi_log import MultiLog
+from gtimelog2odoo.models import Worklog
 
 
 def make(**kw):
@@ -8,7 +11,7 @@ def make(**kw):
         _id=None, issue="ABC-1", duration=3600, date=date(2024, 1, 1), comment="work"
     )
     values.update(kw)
-    return MultiLog(**values)
+    return Worklog(**values)
 
 
 def test_id_is_cast_to_int():
@@ -42,7 +45,7 @@ def test_jira_ref_prefers_id_then_issue():
 
 
 def test_human_duration():
-    h = MultiLog._human_duration
+    h = Worklog._human_duration
     assert h(0) == "0h 00m"
     assert h(None) == "0h 00m"
     assert h(59) == "0h 00m"

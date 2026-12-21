@@ -1,3 +1,6 @@
+# Copyright 2026 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
 from types import SimpleNamespace
 
 import pytest
@@ -5,7 +8,7 @@ import pytest
 
 @pytest.fixture
 def make_args():
-    """Build an argparse-like namespace with the exporter's defaults."""
+    """Build an argparse-like namespace with the CLI defaults."""
 
     def _make(**kwargs):
         values = dict(week=1, year=2024, day=None, no_attendance=False)

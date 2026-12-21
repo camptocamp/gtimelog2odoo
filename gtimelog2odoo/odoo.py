@@ -1,3 +1,6 @@
+# Copyright 2019 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
