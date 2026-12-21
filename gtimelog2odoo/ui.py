@@ -166,18 +166,23 @@ def report(plan, show_attendances=True):
     for error in plan.parse_errors:
         warn(error)
 
-    if plan.to_create:
-        console.print(
-            _worklog_table(
-                f"+ Create in Tempo ({len(plan.to_create)})", plan.to_create, "green"
+    for target_plan in plan.targets:
+        if target_plan.to_create:
+            console.print(
+                _worklog_table(
+                    f"+ Create in {target_plan.name} ({len(target_plan.to_create)})",
+                    target_plan.to_create,
+                    "green",
+                )
             )
-        )
-    if plan.to_delete:
-        console.print(
-            _worklog_table(
-                f"− Delete from Tempo ({len(plan.to_delete)})", plan.to_delete, "red"
+        if target_plan.to_delete:
+            console.print(
+                _worklog_table(
+                    f"− Delete from {target_plan.name} ({len(target_plan.to_delete)})",
+                    target_plan.to_delete,
+                    "red",
+                )
             )
-        )
     if plan.errors:
         console.print(_to_check_panel(plan.errors))
     if show_attendances and plan.attendances:

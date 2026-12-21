@@ -129,3 +129,9 @@ MIT, see [LICENSE](LICENSE).
 * Optimize logs aggregation
 * Better error management
 * Add a `--detail` option to show the detailed summary of each card (every entry with its day and comment); by default group the worklogs by issue, e.g. a single `BSDEV-42` line with the sum of the time
+* Push some worklogs to Odoo timesheets (`account.analytic.line`) instead of Tempo. The sync already works with *targets* (see `targets.py`), so this means adding an `OdooTimesheetTarget`:
+  * matching is by Jira project only (config section mapping a Jira project key to an Odoo project), never by task;
+  * Odoo is a target only, gtimelog stays the source;
+  * routing is exclusive: a worklog goes either to Tempo or to Odoo, never both. The Odoo target must come before the Tempo catch-all, and the routing happens before any Jira lookup, since these issues may not exist in Jira;
+  * own lines are recognised through a description convention (e.g. `BSDEV-42: description`), so other timesheets are left alone;
+  * to handle: conversion to the company unit of measure, locked timesheet periods (reported like refused attendances).

@@ -11,6 +11,7 @@ from .gtimelog import GtimelogParser
 from .jira import JiraClient
 from .periods import parse_week
 from .settings import ConfigError, default_config_path, parse_config
+from .targets import TempoTarget
 from .tempo import TempoClient
 
 
@@ -127,7 +128,9 @@ def main(
     jira = JiraClient(settings)
     tempo = TempoClient(settings, jira.account_id)
 
-    plan = sync.build_plan(settings, jira, tempo, GtimelogParser(settings))
+    targets = [TempoTarget(jira, tempo)]
+
+    plan = sync.build_plan(settings, targets, GtimelogParser(settings))
     ui.report(plan, show_attendances=not settings.no_attendance)
 
     if plan.nothing_to_do:
@@ -135,7 +138,7 @@ def main(
 
     if no_interactive or (not plan.nothing_to_do and ui.ask_confirmation()):
         result = sync.apply_plan(
-            plan, settings, jira, tempo, repair_estimate=repair_estimate
+            plan, settings, targets, repair_estimate=repair_estimate
         )
         ui.report_result(result)
 

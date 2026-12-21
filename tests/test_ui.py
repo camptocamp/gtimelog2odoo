@@ -10,7 +10,7 @@ from rich.console import Console
 from gtimelog2odoo import ui
 from gtimelog2odoo.models import Worklog
 from gtimelog2odoo.periods import DateWindow
-from gtimelog2odoo.sync import ApplyResult, Plan
+from gtimelog2odoo.sync import ApplyResult, Plan, TargetPlan
 
 
 @pytest.fixture
@@ -34,7 +34,10 @@ class TestReport:
 
     def test_report_create_and_delete(self, out):
         logs = self._logs()
-        ui.report(Plan(to_create=logs[:2], to_delete=logs[2:]), show_attendances=False)
+        ui.report(
+            Plan(targets=[TargetPlan("Tempo", logs[:2], logs[2:])]),
+            show_attendances=False,
+        )
         text = out.getvalue()
         assert "Create in Tempo (2)" in text and "Delete from Tempo (1)" in text
         assert "Mon 01 Jan" in text and "(1h 30m)" in text  # day total
@@ -46,7 +49,10 @@ class TestReport:
 
     def test_report_to_check(self, out):
         logs = self._logs()
-        ui.report(Plan(errors={"bad format": logs[:2]}), show_attendances=False)
+        ui.report(
+            Plan(targets=[TargetPlan("Tempo", errors={"bad format": logs[:2]})]),
+            show_attendances=False,
+        )
         text = out.getvalue()
         assert "To check" in text and "bad format" in text
         # each entry tells which day it is about, to be easy to find back
@@ -64,7 +70,7 @@ class TestReport:
             Worklog(None, "BSDEV-42", 60, day1, "d1-42-second"),
             Worklog(None, "BSDEV-7", 60, day1, "d1-7"),
         ]
-        ui.report(Plan(to_create=logs), show_attendances=False)
+        ui.report(Plan(targets=[TargetPlan("Tempo", logs)]), show_attendances=False)
         text = out.getvalue()
         order = [
             "d1-7",
@@ -85,7 +91,9 @@ class TestReport:
                 Worklog(None, "B-2", 60, date(2024, 1, 1), "second"),
             ]
         }
-        ui.report(Plan(errors=errors), show_attendances=False)
+        ui.report(
+            Plan(targets=[TargetPlan("Tempo", errors=errors)]), show_attendances=False
+        )
         text = out.getvalue()
         assert text.index("second") < text.index("tenth") < text.index("later")
 
@@ -111,7 +119,7 @@ class TestReport:
 
     def test_markup_in_entries_is_not_interpreted(self, out):
         log = Worklog(None, "ABC-1", 60, date(2024, 1, 1), "fix [bold]things[/bold]")
-        ui.report(Plan(to_create=[log]), show_attendances=False)
+        ui.report(Plan(targets=[TargetPlan("Tempo", [log])]), show_attendances=False)
         assert "fix [bold]things[/bold]" in out.getvalue()
 
     def test_report_parse_errors(self, out):
