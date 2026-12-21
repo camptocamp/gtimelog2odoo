@@ -1,4 +1,5 @@
 # Copyright 2019 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
 
 from collections import defaultdict
 from urllib.parse import urljoin

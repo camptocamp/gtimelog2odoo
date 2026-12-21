@@ -5,6 +5,8 @@ authors = [
 ]
 description = "Push GTimeLog entries to Jira/Tempo worklogs and Odoo attendances"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["gtimelog", "jira", "tempo", "odoo"]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -54,6 +56,7 @@ packages = ["gtimelog2odoo"]
 [tool.hatch.build.targets.sdist]
 include = [
     "gtimelog2odoo",
+    "LICENSE",
     "README.md",
     "gtimelogrc.example",
 ]
