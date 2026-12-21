@@ -1,6 +1,6 @@
 import pytest
 
-from gtimelog2odoo.wrappers.jira_client import JiraClient
+from gtimelog2odoo.jira import JiraClient
 
 convert = JiraClient.convert_seconds_to_jira_time
 

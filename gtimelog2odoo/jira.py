@@ -2,10 +2,7 @@ from collections import defaultdict
 from urllib.parse import urljoin
 
 import requests
-from dateutil import parser
 from requests.auth import HTTPBasicAuth
-
-from .multi_log import MultiLog
 
 
 class JiraClient:
@@ -32,23 +29,9 @@ class JiraClient:
         # Ensure the url ends with a slash otherwise the urljoin will mess up
         # (in case you forget to read the docs and you don't put the slash in the config ;P)
         self.jira_url = config.get("jira_url", "").rstrip("/") + "/"
-        self.tempo_url = config.get("tempo_url", "").rstrip("/") + "/"
         self.jira_api_token = config.get("jira_api_token")
-        self.tempo_api_token = config.get("tempo_api_token")
         self.jira_account_email = config.get("jira_account_email")
         self.jira_session, self.account_id = self.init_jira_session()
-        self.tempo_session = self.init_tempo_session()
-        self.worklog_url = urljoin(self.tempo_url, f"worklogs/user/{self.account_id}")
-        self.worklog_create_url = urljoin(self.tempo_url, "worklogs")
-        self.timesheet_get_reviewers_url = urljoin(
-            self.tempo_url, f"timesheet-approvals/user/{self.account_id}/reviewers"
-        )
-        self.timesheet_state_url = urljoin(
-            self.tempo_url, f"timesheet-approvals/user/{self.account_id}"
-        )
-        self.timesheet_submit_url = urljoin(
-            self.tempo_url, f"timesheet-approvals/user/{self.account_id}/submit"
-        )
 
     def init_jira_session(self):
         session = requests.Session()
@@ -74,80 +57,9 @@ class JiraClient:
                 f"Something went wrong, Jira gave {resp.status_code} status code."
             )
 
-    def init_tempo_session(self):
-        session = requests.Session()
-        session.headers.update(
-            {
-                "Accept": "application/json",
-                "Authorization": f"Bearer {self.tempo_api_token}",
-            }
-        )
-        return session
-
     def get_issue(self, issue, fields="*all"):
         url = urljoin(self.jira_url, f"rest/api/latest/issue/{issue}")
         return self.jira_session.get(url, params={"fields": fields})
-
-    def _prepare_params_from_date_window(self, date_window):
-        return {
-            "from": date_window.start.date().isoformat(),
-            "to": date_window.stop.date().isoformat(),
-        }
-
-    def get_worklogs(self, date_window):
-        url = self.worklog_url
-        params = self._prepare_params_from_date_window(date_window)
-        params.update(
-            {
-                "offset": 0,
-                "limit": 9999,
-            }
-        )
-        response = self.tempo_session.get(url, params=params)
-        if response.status_code == 200:
-            entries = response.json()["results"]
-            worklogs = []
-            for entry in entries:
-                worklogs.append(
-                    MultiLog(
-                        entry["issue"]["id"],
-                        None,  # Populated later
-                        entry["timeSpentSeconds"],
-                        parser.parse(entry["startDate"]).date(),
-                        entry["description"],
-                    )
-                )
-
-            return worklogs
-        else:
-            raise Exception(
-                f"Error when requesting Jira: {response.status_code} {response.text}"
-            )
-
-    def create_worklog(self, worklog):
-        values = {
-            "issueId": worklog.id,
-            "authorAccountId": self.account_id,
-            "description": worklog.comment,
-            "startDate": worklog.date.strftime("%Y-%m-%d"),
-            "startTime": "02:00:00",
-            "timeSpentSeconds": worklog.duration,
-        }
-
-        response = self.tempo_session.post(
-            self.worklog_create_url,
-            json=values,
-        )
-        if response.ok:
-            return response
-        else:
-            raise Exception(
-                f"Error when creating workkog: {response.status_code} {response.text}"
-            )
-
-    def delete_worklog(self, worklog):
-        url = urljoin(self.worklog_url, worklog.id)
-        return self.tempo_session.delete(url)
 
     def populate_issue_field(self, logs):
         new_logs = []
@@ -198,35 +110,6 @@ class JiraClient:
                 f"repair_estimate: impossible to edit remaining estimate for {issue}. Check permissions and jira workflow. Maybe the `originalEstimate` field is not editable."
             ) from err
 
-    def get_reviewers(self):
-        response = self.tempo_session.get(self.timesheet_get_reviewers_url)
-        res = {}
-        for index, rev_data in enumerate(response.json()["results"]):
-            resp = self.jira_session.get(rev_data["self"])
-            res[f"{index + 1}"] = {
-                "name": resp.json()["displayName"],
-                "accountId": rev_data["accountId"],
-            }
-        return res
-
-    def get_timesheet_state(self, date_window):
-        response = self.tempo_session.get(
-            self.timesheet_state_url,
-            params=self._prepare_params_from_date_window(date_window),
-        )
-        response.raise_for_status()
-        return response.json()["status"]["key"]
-
-    def submit_timesheet(self, date_window, reviewer_id, comment=None):
-        content = {
-            "reviewerAccountId": reviewer_id,
-        }
-        if comment is not None:
-            content["comment"] = comment
-        response = self.tempo_session.post(
-            self.timesheet_submit_url,
-            params=self._prepare_params_from_date_window(date_window),
-            json=content,
-        )
-        response.raise_for_status()
-        return True
+    def get_display_name(self, user_url):
+        """Return the display name of the user behind a Jira `self` URL."""
+        return self.jira_session.get(user_url).json()["displayName"]

@@ -29,7 +29,7 @@ homepage = "https://github.com/camptocamp/gtimelog2odoo"
 repository = "https://github.com/camptocamp/gtimelog2odoo"
 
 [project.scripts]
-gtimelog2odoo = "gtimelog2odoo.exporter:main"
+gtimelog2odoo = "gtimelog2odoo.cli:main"
 
 [dependency-groups]
 dev = [

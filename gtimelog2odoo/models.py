@@ -1,4 +1,4 @@
-class MultiLog:
+class Worklog:
     def __init__(self, _id, issue, duration, date, comment):
         self.id = int(_id) if _id else None
         self.issue = issue
