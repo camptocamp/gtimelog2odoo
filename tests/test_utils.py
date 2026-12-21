@@ -101,7 +101,7 @@ class TestParseConfig:
         assert result["odoo_db"] == "db"
         assert result["date_window"] == DateWindow(
             datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59, 59))
-        assert "tz_offset" in result
+        assert "tz_offset" not in result  # computed by OdooClient now
 
     def test_aliases_keep_their_case(self, make_args, config_file):
         result = Utils.parse_config(make_args(config=config_file()))

@@ -5,5 +5,5 @@ gtimelog
 python-dateutil
 requests
 
-; Optional: for Odoo attendances
+# Optional: for Odoo attendances
 tzlocal
