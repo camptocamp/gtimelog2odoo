@@ -21,13 +21,13 @@ Entries.__doc__ = """What was read from gtimelog for a date window.
 
 
 class GtimelogParser:
-    def __init__(self, config):
+    def __init__(self, settings):
         self.settings = Settings()
         self.timelog = TimeLog(
             self.settings.get_timelog_file(), self.settings.virtual_midnight
         )
-        self.aliases = config.get("aliases", {})
-        self.line_format = config.get("line_format", "")
+        self.aliases = settings.aliases
+        self.line_format = settings.line_format
         if self.line_format == "categorized":
             self.line_format_str = "category: task description | comment"
             self.delimiter = " "

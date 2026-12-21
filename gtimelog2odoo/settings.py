@@ -2,11 +2,42 @@
 # License MIT (https://opensource.org/licenses/MIT).
 
 import configparser
-from getpass import getpass
-from os import getenv
+from dataclasses import dataclass, field, fields
+from datetime import datetime
 from pathlib import Path
 
 from .periods import DateWindow, date_range_for_week, parse_week
+
+NOT_BEFORE = datetime(2019, 4, 1)
+
+MANDATORY_FIELDS = ("jira_url", "tempo_url", "jira_account_email")
+ODOO_MANDATORY_FIELDS = ("odoo_url", "odoo_db", "odoo_user")
+
+
+class ConfigError(Exception):
+    """The configuration (file or options) is not usable."""
+
+
+@dataclass
+class Settings:
+    """Everything the tool needs to run, whatever its origin (file, options, env)."""
+
+    jira_url: str
+    tempo_url: str
+    jira_account_email: str
+    date_window: DateWindow
+    jira_api_token: str = ""
+    tempo_api_token: str = ""
+    odoo_url: str = ""
+    odoo_db: str = ""
+    odoo_user: str = ""
+    odoo_password: str = ""
+    odoo_port: str | None = None
+    odoo_protocol: str | None = None
+    no_attendance: bool = False
+    line_format: str = ""
+    tempo_reviewer_id: str | None = None
+    aliases: dict = field(default_factory=dict)
 
 
 def default_config_path():
@@ -21,53 +52,51 @@ def default_config_path():
     return Path.home() / ".config" / "gtimelog" / "gtimelogrc"
 
 
-def parse_config(args):
-    config_file = Path(args.config).expanduser().resolve()
+def parse_config(config_file, *, week=None, year=None, no_attendance=False):
+    """Read the config file and return the `Settings` for the given week.
+
+    Secrets (tokens, Odoo password) are not read from the file.
+    """
+    config_file = Path(config_file).expanduser().resolve()
     if not config_file.exists():
-        raise Exception(f"Configuration file {config_file} does not exist.")
+        raise ConfigError(f"Configuration file {config_file} does not exist.")
 
     config = configparser.ConfigParser()
     config.optionxform = str  # do not lowercase the aliases section!
     config.read(config_file)
 
     if not config.has_section("gtimelog_exporter"):
-        raise Exception(
+        raise ConfigError(
             f"Section [gtimelog_exporter] is not present in {config_file} config file."
         )
 
-    result = dict(config.items("gtimelog_exporter"))
-    mandatory_fields = [
-        "jira_url",
-        "tempo_url",
-        "jira_account_email",
-    ]
+    values = dict(config.items("gtimelog_exporter"))
+    no_attendance = bool(no_attendance or values.get("no_attendance"))
 
-    if not (args.no_attendance or result.get("no_attendance")):
-        mandatory_fields.extend(["odoo_url", "odoo_db", "odoo_user"])
-    if any(fld not in result for fld in mandatory_fields):
-        raise Exception(
+    mandatory = list(MANDATORY_FIELDS)
+    if not no_attendance:
+        mandatory.extend(ODOO_MANDATORY_FIELDS)
+    if any(name not in values for name in mandatory):
+        raise ConfigError(
             f"Not all mandatory fields are present in {config_file} config file."
         )
 
-    week, year = parse_week(args)
-    result["date_window"] = DateWindow(*date_range_for_week(week, year))
+    date_window = DateWindow(*date_range_for_week(*parse_week(week, year)))
+    if date_window.start < NOT_BEFORE:
+        raise ConfigError(
+            "This script is not intended to manage attendences prior to April 1st, 2019"
+        )
 
+    aliases = {}
     if config.has_section("gtimelog_exporter:aliases"):
-        result["aliases"] = dict(config.items("gtimelog_exporter:aliases"))
-    else:
-        result["aliases"] = {}
+        aliases = dict(config.items("gtimelog_exporter:aliases"))
 
-    return result
-
-
-def get_odoo_conf(config, no_interactive):
-    odoo_config = config.copy()
-    odoo_password = getenv("ODOO_PASSWORD")
-    if not odoo_password:
-        if no_interactive:
-            raise Exception(
-                "Password missing in non-interactive, set with ODOO_PASSWORD"
-            )
-        odoo_password = getpass("Odoo password: ")
-    odoo_config["odoo_password"] = odoo_password
-    return odoo_config
+    computed = {"date_window", "aliases", "no_attendance"}
+    secrets = {"jira_api_token", "tempo_api_token", "odoo_password"}
+    known = {f.name for f in fields(Settings)} - computed - secrets
+    return Settings(
+        date_window=date_window,
+        aliases=aliases,
+        no_attendance=no_attendance,
+        **{name: value for name, value in values.items() if name in known},
+    )

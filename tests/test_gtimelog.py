@@ -22,7 +22,7 @@ def entry(start, minutes, text):
 
 
 @pytest.fixture
-def parse():
+def parse(make_settings):
     def _parse(entries, **config):
         window = SimpleNamespace(all_entries=lambda: iter(entries))
         with (
@@ -30,7 +30,7 @@ def parse():
             mock.patch("gtimelog2odoo.gtimelog.TimeLog") as timelog,
         ):
             timelog.return_value.window_for.return_value = window
-            parser = GtimelogParser(config)
+            parser = GtimelogParser(make_settings(**config))
             result = parser.get_entries(WINDOW)
         return parser, timelog, result
 

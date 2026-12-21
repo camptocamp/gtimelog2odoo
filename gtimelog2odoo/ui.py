@@ -56,26 +56,30 @@ def _report_log(logs):
                 print("      ", log.human_duration, ":", log.comment)
 
 
-def report(to_create, to_delete, to_check, attendances=None):
+def report(plan, show_attendances=True):
+    for error in plan.parse_errors:
+        warn(error)
+
     print("Jira Worklogs")
     print("=============")
-    if to_create:
+    if plan.to_create:
         print("Create")
-        _report_log(to_create)
+        _report_log(plan.to_create)
 
-    if to_delete:
+    if plan.to_delete:
         print()
         print("Delete")
-        _report_log(to_delete)
+        _report_log(plan.to_delete)
 
-    if to_check:
+    if plan.errors:
         print()
         print("Not matching - TO CHECK")
         print("")
-        for reason, logs in to_check.items():
+        for reason, logs in plan.errors.items():
             print("  ", reason, ":", ", ".join(log.issue for log in logs))
 
-    if attendances is not None:
+    if show_attendances:
+        attendances = plan.attendances
         print()
         print("Odoo Attendances")
         print("================")
@@ -85,3 +89,16 @@ def report(to_create, to_delete, to_check, attendances=None):
                 print(
                     f"  {attendance[0].time()} → {attendance[1] and attendance[1].time()}"
                 )
+
+
+def report_result(result):
+    """Tell about what could not be done when applying a plan."""
+    for message in result.repair_errors:
+        warn(message)
+    if result.attendances_not_removed:
+        warn(
+            "Some Odoo attendances could not be updated, "
+            "invoicing period probably closed !"
+        )
+    for check_in, check_out in result.attendances_refused:
+        warn(f"Error updating attendance for {check_in} to {check_out}")

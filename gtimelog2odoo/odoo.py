@@ -13,18 +13,18 @@ except ImportError:
 
 
 class OdooClient:
-    def __init__(self, config):
+    def __init__(self, settings):
         if get_localzone is None:
             raise Exception("Please install tzlocal (pip install tzlocal)")
         self.client = odoorpc.ODOO(
-            host=urlparse(config.get("odoo_url", "")).netloc,
-            protocol=config.get("odoo_protocol"),
-            port=config.get("odoo_port"),
+            host=urlparse(settings.odoo_url).netloc,
+            protocol=settings.odoo_protocol,
+            port=settings.odoo_port,
         )
         self.client.login(
-            db=config.get("odoo_db"),
-            login=config.get("odoo_user"),
-            password=config.get("odoo_password"),
+            db=settings.odoo_db,
+            login=settings.odoo_user,
+            password=settings.odoo_password,
         )
         self._attendance_default = None
         self._uid = self._get_uid()

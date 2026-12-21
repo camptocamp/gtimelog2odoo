@@ -12,19 +12,17 @@ def _parse_week(dtime):
     return week, year
 
 
-def parse_week(args=None):
-    """Parse week number and return week and year.
+def parse_week(week=None, year=None):
+    """Return the (week, year) to work on.
 
-    Use weeknumber as ISO-8601 week if positive.
-    If negative, get relative week from current one.
+    Without `week`, this is the current ISO-8601 week.
+    A positive `week` is used as it is, with `year`.
+    A negative `week` is relative to the current one (`year` is ignored).
     """
-    if not args:
-        week, year = _parse_week(datetime.now())
-    elif args.week < 0:
-        in_past = datetime.now() + timedelta(weeks=args.week)
-        week, year = _parse_week(in_past)
-    else:
-        week, year = args.week, args.year
+    if week is None:
+        return _parse_week(datetime.now())
+    if week < 0:
+        return _parse_week(datetime.now() + timedelta(weeks=week))
     return week, year
 
 
