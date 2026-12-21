@@ -1,9 +1,10 @@
 # Copyright 2019 Camptocamp SA
 # License MIT (https://opensource.org/licenses/MIT).
 
-import argparse
-from getpass import getpass
 from os import getenv
+from pathlib import Path
+
+import click
 
 from . import sync, ui
 from .gtimelog import GtimelogParser
@@ -13,55 +14,36 @@ from .settings import ConfigError, default_config_path, parse_config
 from .tempo import TempoClient
 
 
-def _parse_args():
-    current_week, current_year = parse_week()
-    parser = argparse.ArgumentParser(description="gtimelog_exporter options")
-
-    parser.add_argument("-c", "--config", default=default_config_path(), type=str)
-    parser.add_argument("-w", "--week", default=current_week, type=int)
-    parser.add_argument("-y", "--year", default=current_year, type=int)
-    parser.add_argument("--no-interactive", action="store_true")
-    parser.add_argument("--no-attendance", action="store_true")
-    parser.add_argument("--submit", action="store_true")
-    parser.add_argument("--select-reviewer", default=False, action="store_true")
-    parser.add_argument(
-        "-r",
-        "--repair-estimate",
-        default=False,
-        action="store_true",
-        help='The script will attempt to update the "Remaining Estimate", default is False',
-    )
-    return parser.parse_args()
-
-
 def _get_secret(env_name, label, no_interactive):
     """Read a secret from the environment, or ask for it unless non-interactive."""
     value = getenv(env_name)
     if value:
         return value
     if no_interactive:
-        raise ConfigError(f"{label} missing in non-interactive, set with {env_name}")
-    return getpass(f"{label}: ")
+        raise click.ClickException(
+            f"{label} missing in non-interactive, set with {env_name}"
+        )
+    return click.prompt(label, hide_input=True)
 
 
-def _load_settings(args):
-    settings = parse_config(
-        args.config,
-        week=args.week,
-        year=args.year,
-        no_attendance=args.no_attendance,
-    )
+def _load_settings(config_file, week, year, no_attendance, no_interactive):
+    try:
+        settings = parse_config(
+            config_file, week=week, year=year, no_attendance=no_attendance
+        )
+    except ConfigError as err:
+        raise click.ClickException(str(err)) from err
     if settings.no_attendance:
         ui.info("`--no-attendance` flag is ON -> Skipping Odoo attendances")
     else:
         settings.odoo_password = _get_secret(
-            "ODOO_PASSWORD", "Odoo password", args.no_interactive
+            "ODOO_PASSWORD", "Odoo password", no_interactive
         )
     settings.jira_api_token = _get_secret(
-        "JIRA_API_TOKEN", "Jira API token", args.no_interactive
+        "JIRA_API_TOKEN", "Jira API token", no_interactive
     )
     settings.tempo_api_token = _get_secret(
-        "TEMPO_API_TOKEN", "Tempo API token", args.no_interactive
+        "TEMPO_API_TOKEN", "Tempo API token", no_interactive
     )
     return settings
 
@@ -81,9 +63,64 @@ def _submit_timesheet(settings, jira, tempo, select_reviewer):
         ui.info("Your Timesheet was submitted successfully")
 
 
-def main():
-    args = _parse_args()
-    settings = _load_settings(args)
+@click.command(context_settings={"help_option_names": ["-h", "--help"]})
+@click.option(
+    "-c",
+    "--config",
+    "config_file",
+    type=click.Path(path_type=Path, dir_okay=False),
+    default=default_config_path,
+    show_default="./gtimelogrc, else ~/.config/gtimelog/gtimelogrc",
+    help="Configuration file.",
+)
+@click.option(
+    "-w",
+    "--week",
+    type=int,
+    default=lambda: parse_week()[0],
+    show_default="current week",
+    help="ISO week number to synchronize. A negative number is relative to the "
+    "current week (-1: last week), the year is then ignored.",
+)
+@click.option(
+    "-y",
+    "--year",
+    type=int,
+    default=lambda: parse_week()[1],
+    show_default="current year",
+    help="Year of the week to synchronize.",
+)
+@click.option(
+    "--no-interactive",
+    is_flag=True,
+    help="Do not ask for passwords or confirmations: credentials must be in the "
+    "environment (JIRA_API_TOKEN, TEMPO_API_TOKEN, ODOO_PASSWORD).",
+)
+@click.option("--no-attendance", is_flag=True, help="Do not push Odoo attendances.")
+@click.option("--submit", is_flag=True, help="Offer to submit the Tempo timesheet.")
+@click.option(
+    "--select-reviewer",
+    is_flag=True,
+    help="Choose the reviewer of the timesheet, even if one is configured.",
+)
+@click.option(
+    "-r",
+    "--repair-estimate",
+    is_flag=True,
+    help='Try to update the "Remaining Estimate" of the impacted issues.',
+)
+def main(
+    config_file,
+    week,
+    year,
+    no_interactive,
+    no_attendance,
+    submit,
+    select_reviewer,
+    repair_estimate,
+):
+    """Push the GTimeLog entries to Jira (Tempo) and, optionally, Odoo."""
+    settings = _load_settings(config_file, week, year, no_attendance, no_interactive)
 
     jira = JiraClient(settings)
     tempo = TempoClient(settings, jira.account_id)
@@ -94,18 +131,18 @@ def main():
     if plan.nothing_to_do:
         ui.info("All done, nothing to do.")
 
-    if args.no_interactive or (not plan.nothing_to_do and ui.ask_confirmation()):
+    if no_interactive or (not plan.nothing_to_do and ui.ask_confirmation()):
         result = sync.apply_plan(
-            plan, settings, jira, tempo, repair_estimate=args.repair_estimate
+            plan, settings, jira, tempo, repair_estimate=repair_estimate
         )
         ui.report_result(result)
 
     if (
-        args.submit
+        submit
         and tempo.get_timesheet_state(settings.date_window) == "OPEN"
         and ui.ask_submit_timesheet()
     ):
-        _submit_timesheet(settings, jira, tempo, args.select_reviewer)
+        _submit_timesheet(settings, jira, tempo, select_reviewer)
 
 
 if __name__ == "__main__":

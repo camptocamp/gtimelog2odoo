@@ -33,13 +33,20 @@ uv run pytest
 
 ## Usage
 
+The command is available as `gtimelog2odoo` and as the shorter `g2o`.
+
 > usage: gtimelog2odoo [-h] [-c CONFIG] [-w WEEK] [-y YEAR] [--no-interactive]
 
 * -c : Configuration file location (default: `./gtimelogrc` if it exists, otherwise `~/.config/gtimelog/gtimelogrc`)
-* -w : Week number to synchronize (default: current week /!\ Python based)
+* -w : ISO 8601 week number to synchronize (default: current week)
 * -y : Year of the week to synchronize (default: current year)
-* --no-interactive : Do not prompt for passwords or confirmations
+* --no-interactive : Do not prompt for passwords or confirmations (credentials must be in the environment, see below)
 * --no-attendance : Do not push attendances in Odoo
+* --submit : Offer to submit the Tempo timesheet
+* --select-reviewer : Choose the timesheet reviewer, even if one is configured
+* -r, --repair-estimate : Update the "Remaining Estimate" of the impacted issues
+
+Run `gtimelog2odoo --help` for the full list.
 
 TIP: Week number can be a negative number like -1 to use previous week.
 The year will be computed automatically based on current year.
