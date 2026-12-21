@@ -1,3 +1,6 @@
+# Copyright 2026 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
 from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from unittest import mock

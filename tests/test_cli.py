@@ -1,3 +1,6 @@
+# Copyright 2026 Camptocamp SA
+# License MIT (https://opensource.org/licenses/MIT).
+
 from unittest import mock
 
 from gtimelog2odoo.cli import _get_reviewers
