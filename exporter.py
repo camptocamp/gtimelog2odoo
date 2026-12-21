@@ -2,7 +2,6 @@
 
 import argparse
 import configparser
-
 from collections import namedtuple
 from datetime import datetime, timedelta
 from getpass import getpass
@@ -10,17 +9,16 @@ from itertools import groupby
 from os import getenv
 from pathlib import Path
 
-from wrappers.jira_client import JiraClient
 from wrappers.gtimelog_parser import GtimelogParser
-from wrappers.odoo_client import OdooClient
+from wrappers.jira_client import JiraClient
 from wrappers.multi_log import MultiLog
+from wrappers.odoo_client import OdooClient
 
-DEFAULT_CONFIG_PATH = Path(__file__).parent / 'gtimelogrc'
-DateWindow = namedtuple('DateWindow', 'start stop')
+DEFAULT_CONFIG_PATH = Path(__file__).parent / "gtimelogrc"
+DateWindow = namedtuple("DateWindow", "start stop")
 
 
 class Utils:
-
     @staticmethod
     def _parse_week(dtime):
         year, week, dow = dtime.isocalendar()
@@ -51,14 +49,14 @@ class Utils:
     @staticmethod
     def ask_confirmation():
         print()
-        confirm = input('Confirm? (y/N) ')
-        return confirm.lower() in ('y', 'yes', 'sure')
+        confirm = input("Confirm? (y/N) ")
+        return confirm.lower() in ("y", "yes", "sure")
 
     @staticmethod
     def ask_submit_timesheet():
         print()
-        confirm = input('Submit timesheet? (Y/n)')
-        return confirm.lower() in ('y', 'yes', 'sure', '')
+        confirm = input("Submit timesheet? (Y/n)")
+        return confirm.lower() in ("y", "yes", "sure", "")
 
     @staticmethod
     def select_reviewer(reviewers):
@@ -66,7 +64,7 @@ class Utils:
         input_message = "Choose a reviewer:\n"
         user_input = "0"
         for index, rev_data in reviewers.items():
-            input_message += f'[{index}] {rev_data["name"]}\n'
+            input_message += f"[{index}] {rev_data['name']}\n"
         input_message += "Your choice: "
         while user_input not in reviewers:
             user_input = input(input_message)
@@ -75,7 +73,7 @@ class Utils:
     @staticmethod
     def request_comment():
         print()
-        return input('Enter any comment needed for timesheet submission:')
+        return input("Enter any comment needed for timesheet submission:")
 
     @staticmethod
     def parse_config(args):
@@ -87,32 +85,33 @@ class Utils:
         config.optionxform = str  # do not lowercase the aliases section!
         config.read(config_file)
 
-        if not config.has_section('gtimelog_exporter'):
+        if not config.has_section("gtimelog_exporter"):
             raise Exception(
                 "Section [gtimelog_exporter] is not present "
-                f"in {config_file} config file.")
+                f"in {config_file} config file."
+            )
 
-        result = dict(config.items('gtimelog_exporter'))
+        result = dict(config.items("gtimelog_exporter"))
         mandatory_fields = [
-            'jira_url',
-            'tempo_url',
-            'jira_account_email',
+            "jira_url",
+            "tempo_url",
+            "jira_account_email",
         ]
 
-        if not (args.no_attendance or result.get('no_attendance')):
-            mandatory_fields.extend(['odoo_url', 'odoo_db', 'odoo_user'])
+        if not (args.no_attendance or result.get("no_attendance")):
+            mandatory_fields.extend(["odoo_url", "odoo_db", "odoo_user"])
         if any(fld not in result for fld in mandatory_fields):
             raise Exception(
-                'Not all mandatory fields are present '
-                f"in {config_file} config file.")
+                f"Not all mandatory fields are present in {config_file} config file."
+            )
 
         week, year = Utils.parse_week(args)
-        result['date_window'] = DateWindow(*Utils.date_range_for_week(week, year))
+        result["date_window"] = DateWindow(*Utils.date_range_for_week(week, year))
 
-        if config.has_section('gtimelog_exporter:aliases'):
-            result['aliases'] = dict(config.items('gtimelog_exporter:aliases'))
+        if config.has_section("gtimelog_exporter:aliases"):
+            result["aliases"] = dict(config.items("gtimelog_exporter:aliases"))
         else:
-            result['aliases'] = {}
+            result["aliases"] = {}
 
         return result
 
@@ -145,96 +144,100 @@ class Utils:
             print("Not matching - TO CHECK")
             print("")
             for reason, logs in to_check.items():
-                print("  ", reason, ':', ', '.join(log.issue for log in logs))
+                print("  ", reason, ":", ", ".join(log.issue for log in logs))
 
         if attendances is not None:
             print()
             print("Odoo Attendances")
             print("================")
             for day, day_attendances in groupby(attendances, key=lambda e: e[0].date()):
-                print("{}".format(day))
+                print(f"{day}")
                 for attendance in day_attendances:
-                    print("  {} → {}".format(
-                        attendance[0].time(),
-                        attendance[1] and attendance[1].time()
-                    ))
+                    print(
+                        f"  {attendance[0].time()} → {attendance[1] and attendance[1].time()}"
+                    )
 
 
 def get_odoo_conf(config, no_interactive):
     odoo_config = config.copy()
-    odoo_password = getenv('ODOO_PASSWORD')
+    odoo_password = getenv("ODOO_PASSWORD")
     if not odoo_password:
         if no_interactive:
-            raise Exception('Password missing in non-interactive, '
-                            'set with ODOO_PASSWORD')
-        odoo_password = getpass('Odoo password: ')
-    odoo_config['odoo_password'] = odoo_password
+            raise Exception(
+                "Password missing in non-interactive, set with ODOO_PASSWORD"
+            )
+        odoo_password = getpass("Odoo password: ")
+    odoo_config["odoo_password"] = odoo_password
     return odoo_config
 
 
-def main():
+def main():  # noqa: C901  TODO: split into smaller functions
     # 1. Configure
     current_week, current_year = Utils.parse_week()
     parser = argparse.ArgumentParser(description="gtimelog_exporter options")
 
-    parser.add_argument('-c', '--config', default=DEFAULT_CONFIG_PATH, type=str)
-    parser.add_argument('-w', '--week', default=current_week, type=int)
-    parser.add_argument('-y', '--year', default=current_year, type=int)
-    parser.add_argument('--no-interactive', action='store_true')
-    parser.add_argument('--no-attendance', action='store_true')
-    parser.add_argument('--submit', action='store_true')
-    parser.add_argument('--select-reviewer', default=False, action='store_true')
-    parser.add_argument('-r', '--repair-estimate',
-                        default=False,
-                        action='store_true',
-                        help='The script will attempt to update the "Remaining Estimate", default is False')
+    parser.add_argument("-c", "--config", default=DEFAULT_CONFIG_PATH, type=str)
+    parser.add_argument("-w", "--week", default=current_week, type=int)
+    parser.add_argument("-y", "--year", default=current_year, type=int)
+    parser.add_argument("--no-interactive", action="store_true")
+    parser.add_argument("--no-attendance", action="store_true")
+    parser.add_argument("--submit", action="store_true")
+    parser.add_argument("--select-reviewer", default=False, action="store_true")
+    parser.add_argument(
+        "-r",
+        "--repair-estimate",
+        default=False,
+        action="store_true",
+        help='The script will attempt to update the "Remaining Estimate", default is False',
+    )
 
     args = parser.parse_args()
     config = Utils.parse_config(args)
 
-    no_attendance = args.no_attendance or config.get('no_attendance')
+    no_attendance = args.no_attendance or config.get("no_attendance")
     do_submit = args.submit
     repair_estimate = args.repair_estimate
 
     if no_attendance:
         odoo_conf = {}
         print()
-        print('`--no-attendance` flag is ON -> Skipping Odoo attendances')
+        print("`--no-attendance` flag is ON -> Skipping Odoo attendances")
         print()
     else:
         odoo_conf = get_odoo_conf(config, args.no_interactive)
 
-    jira_api_token = getenv('JIRA_API_TOKEN')
-    tempo_api_token = getenv('TEMPO_API_TOKEN')
+    jira_api_token = getenv("JIRA_API_TOKEN")
+    tempo_api_token = getenv("TEMPO_API_TOKEN")
 
     if not jira_api_token:
         if args.no_interactive:
-            raise Exception('Token missing in non-interactive, '
-                            'set with JIRA_API_TOKEN')
-        jira_api_token = getpass('Jira API token: ')
+            raise Exception("Token missing in non-interactive, set with JIRA_API_TOKEN")
+        jira_api_token = getpass("Jira API token: ")
 
     if not tempo_api_token:
         if args.no_interactive:
-            raise Exception('Token missing in non-interactive, '
-                            'set with TEMPO_API_TOKEN')
-        tempo_api_token = getpass('Tempo API token: ')
+            raise Exception(
+                "Token missing in non-interactive, set with TEMPO_API_TOKEN"
+            )
+        tempo_api_token = getpass("Tempo API token: ")
 
-    config['jira_api_token'] = jira_api_token
-    config['tempo_api_token'] = tempo_api_token
+    config["jira_api_token"] = jira_api_token
+    config["tempo_api_token"] = tempo_api_token
 
-    not_before = datetime.strptime('2019-04-01', '%Y-%m-%d').date()
-    if config['date_window'].start.date() < not_before:
-        raise Exception('This script is not intended to manage attendences '
-                        'prior to April 1st, 2019')
+    not_before = datetime.strptime("2019-04-01", "%Y-%m-%d").date()
+    if config["date_window"].start.date() < not_before:
+        raise Exception(
+            "This script is not intended to manage attendences prior to April 1st, 2019"
+        )
 
     # 2. Collect worklogs (TEMPO API) and link to issues (JIRA API)
     jira = JiraClient(config)
-    jira_logs = jira.get_worklogs(config['date_window'])
+    jira_logs = jira.get_worklogs(config["date_window"])
     jira_logs, jira_errors = jira.populate_issue_field(jira_logs)
 
     # 3. Collect GTimelog entries
     gt_parser = GtimelogParser(config)
-    attendances, gt_logs = gt_parser.get_entries(config['date_window'])
+    attendances, gt_logs = gt_parser.get_entries(config["date_window"])
     gt_logs, gt_errors = jira.populate_issue_field(gt_logs)
 
     to_create = []
@@ -248,12 +251,14 @@ def main():
         if log not in jira_logs:
             to_create.append(log)
 
-    Utils.report(to_create, to_delete, gt_errors, attendances if not no_attendance else None)
+    Utils.report(
+        to_create, to_delete, gt_errors, attendances if not no_attendance else None
+    )
 
     nothing_to_do = not (gt_errors or to_delete or to_create)
     if nothing_to_do:
         print()
-        print('All done, nothing to do.')
+        print("All done, nothing to do.")
 
     # 4. Create worklogs (TEMPO API) and repair (JIRA API) and create attendances (Odoo API)
     confirmed = not nothing_to_do and Utils.ask_confirmation()
@@ -267,7 +272,9 @@ def main():
 
         if repair_estimate:
             # Get a unique list of all the issues impacted
-            to_repair = set([log.issue for log in to_create] + [log.issue for log in to_delete])
+            to_repair = set(
+                [log.issue for log in to_create] + [log.issue for log in to_delete]
+            )
             for i in to_repair:
                 try:
                     jira.repair_estimate(i)
@@ -276,12 +283,12 @@ def main():
 
         if not no_attendance:
             odoo = OdooClient(odoo_conf)
-            odoo.drop_attendances(config['date_window'])
+            odoo.drop_attendances(config["date_window"])
             for attendance in attendances:
                 odoo.create_attendance(attendance[0], attendance[1])
 
     # 5. Submit Timesheet (TEMPO API)
-    ts_state = jira.get_timesheet_state(config['date_window'])
+    ts_state = jira.get_timesheet_state(config["date_window"])
     submit = False
     if ts_state == "OPEN" and do_submit:
         submit = Utils.ask_submit_timesheet()
@@ -294,10 +301,12 @@ def main():
             selected = Utils.select_reviewer(reviewers)
             reviewer = selected.get("accountId")
             print()
-            print("Please add following line to your gtimelogrc (in gtimelog_exporter section) to avoid having to select a reviewer the next time:\n")
+            print(
+                "Please add following line to your gtimelogrc (in gtimelog_exporter section) to avoid having to select a reviewer the next time:\n"
+            )
             print(f"{cfg_reviewer_key} = {reviewer}")
         comment = Utils.request_comment()
-        res = jira.submit_timesheet(config['date_window'], reviewer, comment=comment)
+        res = jira.submit_timesheet(config["date_window"], reviewer, comment=comment)
         if res:
             print("Your Timesheet was submitted successfully")
 

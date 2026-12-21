@@ -4,8 +4,9 @@ from wrappers.multi_log import MultiLog
 
 
 def make(**kw):
-    values = dict(_id=None, issue="ABC-1", duration=3600,
-                  date=date(2024, 1, 1), comment="work")
+    values = dict(
+        _id=None, issue="ABC-1", duration=3600, date=date(2024, 1, 1), comment="work"
+    )
     values.update(kw)
     return MultiLog(**values)
 

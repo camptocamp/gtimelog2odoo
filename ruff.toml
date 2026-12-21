@@ -1,0 +1,22 @@
+# Same rules as camptocamp/odoo-project-tools
+line-length = 88
+target-version = "py310"
+
+[lint]
+select = [
+  "F",        # pyflakes
+  "E",        # pycodestyle (errors)
+  "W",        # pycodestyle (warnings)
+  "C90",      # mccabe
+  "I",        # isort
+  "UP",       # pyupgrade
+  "B",        # flake8-bugbear
+  "Q",        # flake8-quotes
+  "PTH",      # flake8-use-pathlib
+]
+ignore = [
+  "E501",     # line too long (if black is happy, we're happy)
+]
+
+[lint.mccabe]
+max-complexity = 16

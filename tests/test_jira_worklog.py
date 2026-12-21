@@ -28,7 +28,9 @@ def test_create_worklog_returns_response_on_success(client):
 
 def test_create_worklog_raises_with_server_message_on_failure(client):
     client.tempo_session.post.return_value = mock.Mock(
-        ok=False, status_code=403,
-        text='{"errors":[{"message":"The timesheet status must be open"}]}')
+        ok=False,
+        status_code=403,
+        text='{"errors":[{"message":"The timesheet status must be open"}]}',
+    )
     with pytest.raises(Exception, match="403.*must be open"):
         client.create_worklog(worklog())
