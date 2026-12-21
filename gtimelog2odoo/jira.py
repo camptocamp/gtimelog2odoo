@@ -35,6 +35,8 @@ class JiraClient:
         self.jira_api_token = settings.jira_api_token
         self.jira_account_email = settings.jira_account_email
         self.jira_session, self.account_id = self.init_jira_session()
+        # issue reference (key or id) -> (id, key), or the reason of the failure
+        self._issue_cache = {}
 
     def init_jira_session(self):
         session = requests.Session()
@@ -64,21 +66,40 @@ class JiraClient:
         url = urljoin(self.jira_url, f"rest/api/latest/issue/{issue}")
         return self.jira_session.get(url, params={"fields": fields})
 
+    def resolve_issue(self, ref):
+        """Return `((id, key), None)` for an issue given by key or id, else `(None, reason)`.
+
+        Results (also the failures) are kept for the lifetime of the client: a
+        week of worklogs only costs one Jira request per distinct issue.
+        """
+        cache_key = str(ref)
+        if cache_key not in self._issue_cache:
+            res = self.get_issue(ref, "id,key")
+            if res.status_code == 200:
+                data = res.json()
+                found = (data["id"], data["key"])
+                for alias in (cache_key, str(found[0]), found[1]):
+                    self._issue_cache[alias] = found
+            else:
+                self._issue_cache[cache_key] = res.reason
+        cached = self._issue_cache[cache_key]
+        if isinstance(cached, tuple):
+            return cached, None
+        return None, cached
+
     def populate_issue_field(self, logs):
         new_logs = []
         errors = defaultdict(list)
         for log in logs:
-            res = self.get_issue(log.jira_ref, "id,key")
-            if res.status_code == 200:
-                data = res.json()
+            found, reason = self.resolve_issue(log.jira_ref)
+            if found:
                 # Ensure both keys are properly set
                 # as this log entry can come from gtimelog (no id)
                 # or from tempo api (no key)
-                log.id = data["id"]
-                log.issue = data["key"]
+                log.id, log.issue = found
                 new_logs.append(log)
             else:
-                errors[res.reason].append(log)
+                errors[reason].append(log)
 
         return new_logs, errors
 
