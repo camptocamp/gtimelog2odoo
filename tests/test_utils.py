@@ -68,24 +68,22 @@ class TestParseConfig:
 
     def test_odoo_fields_required_by_default(self, make_args, config_file):
         body = (
-            "[gtimelog_exporter]\njira_url = x\ntempo_url = y\n"
-            "jira_account_email = z\n"
+            "[gtimelog_exporter]\njira_url = x\ntempo_url = y\njira_account_email = z\n"
         )
         args = make_args(config=config_file(body))
         with pytest.raises(Exception, match="mandatory"):
             Utils.parse_config(args)
 
-    def test_no_attendance_flag_drops_odoo_requirement(
-            self, make_args, config_file):
+    def test_no_attendance_flag_drops_odoo_requirement(self, make_args, config_file):
         body = (
-            "[gtimelog_exporter]\njira_url = x\ntempo_url = y\n"
-            "jira_account_email = z\n"
+            "[gtimelog_exporter]\njira_url = x\ntempo_url = y\njira_account_email = z\n"
         )
         args = make_args(config=config_file(body), no_attendance=True)
         assert Utils.parse_config(args)["jira_url"] == "x"
 
     def test_no_attendance_config_option_drops_odoo_requirement(
-            self, make_args, config_file):
+        self, make_args, config_file
+    ):
         body = (
             "[gtimelog_exporter]\njira_url = x\ntempo_url = y\n"
             "jira_account_email = z\nno_attendance = 1\n"
@@ -99,7 +97,8 @@ class TestParseConfig:
         assert result["jira_url"] == "https://jira.example.com/"
         assert result["odoo_db"] == "db"
         assert result["date_window"] == DateWindow(
-            datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59, 59))
+            datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59, 59)
+        )
         assert "tz_offset" not in result  # computed by OdooClient now
 
     def test_aliases_keep_their_case(self, make_args, config_file):
@@ -119,6 +118,7 @@ class TestParseConfig:
 class TestReport:
     def _logs(self):
         from wrappers.multi_log import MultiLog
+
         d = date(2024, 1, 1)
         return [
             MultiLog(None, "ABC-1", 3600, d, "first"),
@@ -156,17 +156,30 @@ class TestReport:
 
 
 class TestPrompts:
-    @pytest.mark.parametrize("answer, expected", [
-        ("y", True), ("YES", True), ("sure", True),
-        ("n", False), ("", False), ("whatever", False),
-    ])
+    @pytest.mark.parametrize(
+        "answer, expected",
+        [
+            ("y", True),
+            ("YES", True),
+            ("sure", True),
+            ("n", False),
+            ("", False),
+            ("whatever", False),
+        ],
+    )
     def test_ask_confirmation(self, monkeypatch, answer, expected):
         monkeypatch.setattr("builtins.input", lambda *_: answer)
         assert Utils.ask_confirmation() is expected
 
-    @pytest.mark.parametrize("answer, expected", [
-        ("", True), ("y", True), ("n", False), ("no", False),
-    ])
+    @pytest.mark.parametrize(
+        "answer, expected",
+        [
+            ("", True),
+            ("y", True),
+            ("n", False),
+            ("no", False),
+        ],
+    )
     def test_ask_submit_timesheet(self, monkeypatch, answer, expected):
         monkeypatch.setattr("builtins.input", lambda *_: answer)
         assert Utils.ask_submit_timesheet() is expected
