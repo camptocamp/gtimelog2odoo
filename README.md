@@ -128,3 +128,4 @@ MIT, see [LICENSE](LICENSE).
 * Check if conflicting worklogs could be updated instead of deleting and recreating them
 * Optimize logs aggregation
 * Better error management
+* Add a `--detail` option to show the detailed summary of each card (every entry with its day and comment); by default group the worklogs by issue, e.g. a single `BSDEV-42` line with the sum of the time
