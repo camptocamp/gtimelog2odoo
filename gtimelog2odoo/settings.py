@@ -1,3 +1,5 @@
+# Copyright 2019 Camptocamp SA
+
 import configparser
 from getpass import getpass
 from os import getenv

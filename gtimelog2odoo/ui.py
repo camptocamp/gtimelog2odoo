@@ -1,3 +1,5 @@
+# Copyright 2019 Camptocamp SA
+
 from itertools import groupby
 
 from .models import Worklog

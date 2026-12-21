@@ -1,3 +1,5 @@
+# Copyright 2019 Camptocamp SA
+
 from urllib.parse import urljoin
 
 import requests

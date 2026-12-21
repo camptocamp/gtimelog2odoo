@@ -1,3 +1,5 @@
+# Copyright 2019 Camptocamp SA
+
 try:
     from gtimelog.settings import Settings
     from gtimelog.timelog import TimeLog

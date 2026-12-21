@@ -1,3 +1,5 @@
+# Copyright 2019 Camptocamp SA
+
 from collections import namedtuple
 from datetime import datetime, timedelta
 

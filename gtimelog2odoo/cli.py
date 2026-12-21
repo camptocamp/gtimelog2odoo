@@ -1,3 +1,5 @@
+# Copyright 2019 Camptocamp SA
+
 import argparse
 from datetime import datetime
 from getpass import getpass

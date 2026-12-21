@@ -1,3 +1,5 @@
+# Copyright 2019 Camptocamp SA
+
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
