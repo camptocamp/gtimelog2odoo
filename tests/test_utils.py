@@ -162,22 +162,22 @@ class TestPrompts:
         ("n", False), ("", False), ("whatever", False),
     ])
     def test_ask_confirmation(self, monkeypatch, answer, expected):
-        monkeypatch.setattr("exporter.input", lambda *_: answer)
+        monkeypatch.setattr("builtins.input", lambda *_: answer)
         assert Utils.ask_confirmation() is expected
 
     @pytest.mark.parametrize("answer, expected", [
         ("", True), ("y", True), ("n", False), ("no", False),
     ])
     def test_ask_submit_timesheet(self, monkeypatch, answer, expected):
-        monkeypatch.setattr("exporter.input", lambda *_: answer)
+        monkeypatch.setattr("builtins.input", lambda *_: answer)
         assert Utils.ask_submit_timesheet() is expected
 
     def test_select_reviewer_retries_until_valid(self, monkeypatch):
         reviewers = {"1": {"name": "A"}, "2": {"name": "B"}}
         answers = iter(["9", "x", "2"])
-        monkeypatch.setattr("exporter.input", lambda *_: next(answers))
+        monkeypatch.setattr("builtins.input", lambda *_: next(answers))
         assert Utils.select_reviewer(reviewers) == {"name": "B"}
 
     def test_request_comment(self, monkeypatch):
-        monkeypatch.setattr("exporter.input", lambda *_: "hello")
+        monkeypatch.setattr("builtins.input", lambda *_: "hello")
         assert Utils.request_comment() == "hello"
