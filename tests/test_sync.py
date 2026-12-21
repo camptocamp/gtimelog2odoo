@@ -102,7 +102,7 @@ class TestApplyPlan:
         tempo.create_worklog.assert_called_once_with(plan.to_create[0])
         tempo.delete_worklog.assert_called_once_with(plan.to_delete[0])
         jira.repair_estimate.assert_not_called()
-        assert result == sync.ApplyResult()
+        assert result == sync.ApplyResult(worklogs_created=1, worklogs_deleted=1)
 
     def test_estimates_are_repaired_on_demand_and_errors_collected(self, make_settings):
         jira, tempo = mock.Mock(), mock.Mock()
@@ -141,6 +141,7 @@ class TestApplyPlan:
         odoo.create_attendance.assert_called_once_with(*plan.attendances[0])
         assert result.attendances_not_removed == []
         assert result.attendances_refused == []
+        assert result.attendances_created == 1
 
     def test_attendance_problems_are_reported(self, make_settings):
         odoo = mock.Mock()

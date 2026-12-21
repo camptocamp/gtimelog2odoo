@@ -34,6 +34,9 @@ class Plan:
 
 @dataclass
 class ApplyResult:
+    worklogs_created: int = 0
+    worklogs_deleted: int = 0
+    attendances_created: int = 0
     repair_errors: list = field(default_factory=list)
     attendances_not_removed: list = field(default_factory=list)
     attendances_refused: list = field(default_factory=list)
@@ -64,9 +67,11 @@ def apply_plan(
 
     for log in plan.to_create:
         tempo.create_worklog(log)
+        result.worklogs_created += 1
 
     for log in plan.to_delete:
         tempo.delete_worklog(log)
+        result.worklogs_deleted += 1
 
     if repair_estimate:
         for issue in plan.impacted_issues:
@@ -79,7 +84,9 @@ def apply_plan(
         odoo = odoo_factory(settings)
         result.attendances_not_removed = odoo.drop_attendances(settings.date_window)
         for check_in, check_out in plan.attendances:
-            if not odoo.create_attendance(check_in, check_out):
+            if odoo.create_attendance(check_in, check_out):
+                result.attendances_created += 1
+            else:
                 result.attendances_refused.append((check_in, check_out))
 
     return result

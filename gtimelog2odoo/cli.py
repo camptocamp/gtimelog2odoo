@@ -122,6 +122,8 @@ def main(
     """Push the GTimeLog entries to Jira (Tempo) and, optionally, Odoo."""
     settings = _load_settings(config_file, week, year, no_attendance, no_interactive)
 
+    ui.header(settings.date_window)
+
     jira = JiraClient(settings)
     tempo = TempoClient(settings, jira.account_id)
 

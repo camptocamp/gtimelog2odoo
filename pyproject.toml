@@ -21,6 +21,7 @@ dependencies = [
     "odoorpc",
     "python-dateutil",
     "requests",
+    "rich",
 ]
 
 [project.optional-dependencies]

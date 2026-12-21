@@ -64,9 +64,11 @@ def test_non_interactive_applies_without_any_prompt(run, world):
     result = run("--no-interactive", "--no-attendance", env=TOKENS)
     assert result.exit_code == 0, result.output
     world.tempo.create_worklog.assert_called_once()
-    assert "Confirm?" not in result.output
+    assert "Apply these changes?" not in result.output
     assert "Skipping Odoo attendances" in result.output
-    assert "Create" in result.output and "ABC-1" in result.output
+    assert "Create in Tempo (1)" in result.output and "ABC-1" in result.output
+    assert "week 1 / 2024" in result.output
+    assert "1 worklogs created" in result.output
 
 
 def test_non_interactive_needs_the_credentials(run, world):
@@ -107,7 +109,7 @@ def test_nothing_to_do(run, world):
     result = run("--no-attendance", env=TOKENS)
     assert result.exit_code == 0
     assert "All done, nothing to do." in result.output
-    assert "Confirm?" not in result.output
+    assert "Apply these changes?" not in result.output
     world.tempo.create_worklog.assert_not_called()
 
 
