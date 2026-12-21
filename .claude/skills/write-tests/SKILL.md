@@ -11,7 +11,7 @@ description: Conventions for writing or extending tests in gtimelog2odoo. Use wh
   - `gtimelog.py`: patch `gtimelog2odoo.gtimelog.Settings` and `TimeLog` and feed fake window entries.
   - The CLI (`cli.py`, Click): use `click.testing.CliRunner` (`input=` for the prompts, `env=` for the credentials) and replace `JiraClient`, `TempoClient` and `GtimelogParser` in `gtimelog2odoo.cli` by mocks (see `tests/test_cli.py`).
   - Use cases (`sync.py`) and `ui.py`: plain objects (`Plan`, `ApplyResult`, `Settings` from the `make_settings` fixture), mocks of the clients and `capsys`.
-  - Prompts of `ui.py`: patch `builtins.input`.
+  - `ui.py` (Rich): replace `ui.console` by `Console(file=StringIO(), width=120, color_system=None)` (the `out` fixture of `tests/test_ui.py`) and assert on the plain text; prompts read from `builtins.input` (only valid answers, Rich asks again otherwise: a test answering something invalid forever never ends).
 - Freeze time with `freezegun` (`@freeze_time(...)`) for anything relying on "now" (weeks, today's attendance).
 - Shared fixtures (`make_settings`, `config_file`) are in `tests/conftest.py`.
 - A known bug that is not fixed yet is pinned with `@pytest.mark.xfail(strict=True, reason=...)`, so fixing it flips the test and forces the marker removal.

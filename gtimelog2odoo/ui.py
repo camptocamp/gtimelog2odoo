@@ -1,107 +1,215 @@
 # Copyright 2019 Camptocamp SA
 # License MIT (https://opensource.org/licenses/MIT).
 
+"""Everything the user sees or answers: the only module writing to the console."""
+
 from itertools import groupby
+
+from rich import box
+from rich.console import Console
+from rich.panel import Panel
+from rich.prompt import Confirm, Prompt
+from rich.table import Table
+from rich.text import Text
 
 from .models import Worklog
 
+console = Console()
+
 
 def info(message=""):
-    print()
-    print(message)
-    print()
+    console.print()
+    console.print(Text(message))
+    console.print()
 
 
 def warn(message):
-    print(message)
+    console.print(Text.assemble(("! ", "yellow"), message))
+
+
+def success(message):
+    console.print(Text.assemble(("✔ ", "green"), message))
 
 
 def ask_confirmation():
-    print()
-    confirm = input("Confirm? (y/N) ")
-    return confirm.lower() in ("y", "yes", "sure")
+    console.print()
+    return Confirm.ask("[bold]Apply these changes?[/]", default=False, console=console)
 
 
 def ask_submit_timesheet():
-    print()
-    confirm = input("Submit timesheet? (Y/n)")
-    return confirm.lower() in ("y", "yes", "sure", "")
+    console.print()
+    return Confirm.ask("[bold]Submit timesheet?[/]", default=True, console=console)
 
 
 def select_reviewer(reviewers):
-    print()
-    input_message = "Choose a reviewer:\n"
-    user_input = "0"
+    console.print()
+    console.print("[bold]Choose a reviewer:[/]")
     for index, rev_data in reviewers.items():
-        input_message += f"[{index}] {rev_data['name']}\n"
-    input_message += "Your choice: "
-    while user_input not in reviewers:
-        user_input = input(input_message)
-    return reviewers[user_input]
+        console.print(Text.assemble((f"  [{index}] ", "cyan"), rev_data["name"]))
+    choice = Prompt.ask("Your choice", choices=list(reviewers), console=console)
+    return reviewers[choice]
 
 
 def request_comment():
-    print()
-    return input("Enter any comment needed for timesheet submission:")
+    console.print()
+    return Prompt.ask(
+        "Enter any comment needed for timesheet submission",
+        default="",
+        show_default=False,
+        console=console,
+    )
 
 
-def _report_log(logs):
-    for day, day_logs in groupby(logs, key=lambda e: e.date):
-        day_logs = tuple(day_logs)  # we have to iterate twice
-        day_duration = sum(d.duration for d in day_logs)
-        print("  ", day, "-", Worklog._human_duration(day_duration))
-        for issue, issue_logs in groupby(day_logs, key=lambda e: e.issue):
-            print("    ", issue)
-            for log in issue_logs:
-                print("      ", log.human_duration, ":", log.comment)
+def header(date_window):
+    year, week, _dow = date_window.start.isocalendar()
+    console.rule(
+        f"[bold]gtimelog2odoo[/] · week {week} / {year} · "
+        f"{date_window.start:%d %b} → {date_window.stop:%d %b}",
+        style="blue",
+    )
+    console.print()
+
+
+def _sort_key(log):
+    """Order worklogs by day, then by issue key (BSDEV-7 before BSDEV-42).
+
+    The sort is stable: entries of the same day and issue keep the order of
+    gtimelog, which is chronological.
+    """
+    project, _, number = str(log.issue).rpartition("-")
+    return log.date, project, int(number) if number.isdigit() else 0, str(log.issue)
+
+
+def _duration(seconds):
+    return Worklog._human_duration(seconds)
+
+
+def _worklog_table(title, logs, style):
+    table = Table(
+        title=title,
+        title_style=f"bold {style}",
+        title_justify="left",
+        box=box.SIMPLE_HEAD,
+        border_style=style,
+        header_style="bold",
+        expand=True,
+    )
+    table.add_column("Day", no_wrap=True)
+    table.add_column("Issue", style="cyan", no_wrap=True)
+    table.add_column("Time", justify="right", no_wrap=True)
+    table.add_column("Comment", ratio=1)
+    for day, day_logs in groupby(sorted(logs, key=_sort_key), key=lambda e: e.date):
+        day_logs = list(day_logs)
+        total = _duration(sum(log.duration for log in day_logs))
+        for index, log in enumerate(day_logs):
+            table.add_row(
+                Text.assemble(f"{day:%a %d %b}  ", (f"({total})", "dim"))
+                if index == 0
+                else "",
+                Text(str(log.issue)),
+                log.human_duration,
+                Text(log.comment or ""),
+            )
+    return table
+
+
+def _attendance_table(attendances):
+    table = Table(
+        title="Odoo attendances",
+        title_style="bold",
+        title_justify="left",
+        box=box.SIMPLE_HEAD,
+        expand=True,
+    )
+    table.add_column("Day", no_wrap=True)
+    table.add_column("Check in")
+    table.add_column("Check out")
+    table.add_column("Duration", justify="right")
+    for day, items in groupby(attendances, key=lambda a: a[0].date()):
+        for index, (check_in, check_out) in enumerate(items):
+            table.add_row(
+                f"{day:%a %d %b}" if index == 0 else "",
+                f"{check_in:%H:%M}",
+                f"{check_out:%H:%M}"
+                if check_out
+                else Text("still running", "italic dim"),
+                _duration((check_out - check_in).total_seconds())
+                if check_out
+                else Text("…", "dim"),
+            )
+    return table
+
+
+def _to_check_panel(errors):
+    lines = []
+    for reason, logs in errors.items():
+        lines.append(Text(reason, "bold"))
+        for log in sorted(logs, key=_sort_key):
+            lines.append(
+                Text.assemble(
+                    "  ",
+                    (f"{log.date}", "dim"),
+                    "  ",
+                    (str(log.issue), "yellow"),
+                    f"  {log.human_duration} : {log.comment}",
+                )
+            )
+    return Panel(
+        Text("\n").join(lines),
+        title="[bold yellow]⚠ To check[/]",
+        title_align="left",
+        border_style="yellow",
+    )
 
 
 def report(plan, show_attendances=True):
     for error in plan.parse_errors:
         warn(error)
 
-    print("Jira Worklogs")
-    print("=============")
     if plan.to_create:
-        print("Create")
-        _report_log(plan.to_create)
-
+        console.print(
+            _worklog_table(
+                f"+ Create in Tempo ({len(plan.to_create)})", plan.to_create, "green"
+            )
+        )
     if plan.to_delete:
-        print()
-        print("Delete")
-        _report_log(plan.to_delete)
-
+        console.print(
+            _worklog_table(
+                f"− Delete from Tempo ({len(plan.to_delete)})", plan.to_delete, "red"
+            )
+        )
     if plan.errors:
-        print()
-        print("Not matching - TO CHECK")
-        print("")
-        for reason, logs in plan.errors.items():
-            print("  ", reason)
-            for log in logs:
-                print(
-                    "     ",
-                    log.date,
-                    log.issue,
-                    log.human_duration,
-                    ":",
-                    log.comment,
-                )
+        console.print(_to_check_panel(plan.errors))
+    if show_attendances and plan.attendances:
+        console.print(_attendance_table(plan.attendances))
 
-    if show_attendances:
-        attendances = plan.attendances
-        print()
-        print("Odoo Attendances")
-        print("================")
-        for day, day_attendances in groupby(attendances, key=lambda e: e[0].date()):
-            print(f"{day}")
-            for attendance in day_attendances:
-                print(
-                    f"  {attendance[0].time()} → {attendance[1] and attendance[1].time()}"
-                )
+    if not plan.nothing_to_do:
+        checks = sum(len(logs) for logs in plan.errors.values())
+        console.print(
+            Text.assemble(
+                ("Summary: ", "bold"),
+                (f"{len(plan.to_create)} to create", "green"),
+                " · ",
+                (f"{len(plan.to_delete)} to delete", "red"),
+                " · ",
+                (f"{checks} to check", "yellow"),
+            )
+        )
 
 
 def report_result(result):
-    """Tell about what could not be done when applying a plan."""
+    """Tell what was done when applying a plan, and what could not be."""
+    parts = []
+    if result.worklogs_created:
+        parts.append(f"{result.worklogs_created} worklogs created")
+    if result.worklogs_deleted:
+        parts.append(f"{result.worklogs_deleted} worklogs deleted")
+    if result.attendances_created:
+        parts.append(f"{result.attendances_created} attendances pushed")
+    if parts:
+        console.print()
+        success("   ".join(parts))
+
     for message in result.repair_errors:
         warn(message)
     if result.attendances_not_removed:
