@@ -1,0 +1,65 @@
+[project]
+name = "gtimelog2odoo"
+authors = [
+    {name = "Camptocamp SA", email = "info@camptocamp.com"},
+]
+description = "Push GTimeLog entries to Jira/Tempo worklogs and Odoo attendances"
+readme = "README.md"
+keywords = ["gtimelog", "jira", "tempo", "odoo"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+]
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = [
+    "gtimelog",
+    "odoorpc",
+    "python-dateutil",
+    "requests",
+]
+
+[project.optional-dependencies]
+# Only needed to push Odoo attendances (deprecated)
+attendance = ["tzlocal"]
+
+[project.urls]
+homepage = "https://github.com/camptocamp/gtimelog2odoo"
+repository = "https://github.com/camptocamp/gtimelog2odoo"
+
+[project.scripts]
+gtimelog2odoo = "gtimelog2odoo.exporter:main"
+
+[dependency-groups]
+dev = [
+    "freezegun",
+    "pre-commit",
+    "pytest",
+    "pytest-cov",
+    "tzlocal",
+]
+
+[build-system]
+requires = ["hatchling>=1.27.0", "hatch-vcs>=0.4.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+raw-options = { fallback_version = "0.0.0" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["gtimelog2odoo"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "gtimelog2odoo",
+    "README.md",
+    "gtimelogrc.example",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["gtimelog2odoo"]

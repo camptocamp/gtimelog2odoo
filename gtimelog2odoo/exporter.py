@@ -9,12 +9,24 @@ from itertools import groupby
 from os import getenv
 from pathlib import Path
 
-from wrappers.gtimelog_parser import GtimelogParser
-from wrappers.jira_client import JiraClient
-from wrappers.multi_log import MultiLog
-from wrappers.odoo_client import OdooClient
+from .wrappers.gtimelog_parser import GtimelogParser
+from .wrappers.jira_client import JiraClient
+from .wrappers.multi_log import MultiLog
+from .wrappers.odoo_client import OdooClient
 
-DEFAULT_CONFIG_PATH = Path(__file__).parent / "gtimelogrc"
+
+def default_config_path():
+    """Config file used when `-c` is not given.
+
+    A `gtimelogrc` in the current directory wins, otherwise use gtimelog's own
+    configuration file, which is where the `[gtimelog_exporter]` section lives.
+    """
+    local = Path.cwd() / "gtimelogrc"
+    if local.exists():
+        return local
+    return Path.home() / ".config" / "gtimelog" / "gtimelogrc"
+
+
 DateWindow = namedtuple("DateWindow", "start stop")
 
 
@@ -176,7 +188,7 @@ def main():  # noqa: C901  TODO: split into smaller functions
     current_week, current_year = Utils.parse_week()
     parser = argparse.ArgumentParser(description="gtimelog_exporter options")
 
-    parser.add_argument("-c", "--config", default=DEFAULT_CONFIG_PATH, type=str)
+    parser.add_argument("-c", "--config", default=default_config_path(), type=str)
     parser.add_argument("-w", "--week", default=current_week, type=int)
     parser.add_argument("-y", "--year", default=current_year, type=int)
     parser.add_argument("--no-interactive", action="store_true")

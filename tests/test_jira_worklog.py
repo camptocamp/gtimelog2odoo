@@ -3,8 +3,8 @@ from unittest import mock
 
 import pytest
 
-from wrappers.jira_client import JiraClient
-from wrappers.multi_log import MultiLog
+from gtimelog2odoo.wrappers.jira_client import JiraClient
+from gtimelog2odoo.wrappers.multi_log import MultiLog
 
 
 @pytest.fixture

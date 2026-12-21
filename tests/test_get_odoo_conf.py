@@ -1,6 +1,6 @@
 import pytest
 
-from exporter import get_odoo_conf
+from gtimelog2odoo.exporter import get_odoo_conf
 
 
 def test_password_from_environment(monkeypatch):
@@ -17,5 +17,5 @@ def test_missing_password_in_non_interactive_mode(monkeypatch):
 
 def test_missing_password_is_prompted_in_interactive_mode(monkeypatch):
     monkeypatch.delenv("ODOO_PASSWORD", raising=False)
-    monkeypatch.setattr("exporter.getpass", lambda *_: "typed")
+    monkeypatch.setattr("gtimelog2odoo.exporter.getpass", lambda *_: "typed")
     assert get_odoo_conf({}, no_interactive=False)["odoo_password"] == "typed"
