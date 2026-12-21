@@ -12,9 +12,9 @@ from .models import Worklog
 class TempoClient:
     """Tempo Cloud API: worklogs and timesheet approvals."""
 
-    def __init__(self, config: dict, account_id):
-        self.tempo_url = config.get("tempo_url", "").rstrip("/") + "/"
-        self.tempo_api_token = config.get("tempo_api_token")
+    def __init__(self, settings, account_id):
+        self.tempo_url = settings.tempo_url.rstrip("/") + "/"
+        self.tempo_api_token = settings.tempo_api_token
         self.account_id = account_id
         self.tempo_session = self.init_tempo_session()
         self.worklog_url = urljoin(self.tempo_url, f"worklogs/user/{self.account_id}")

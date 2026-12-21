@@ -1,19 +1,27 @@
 # Copyright 2026 Camptocamp SA
 # License MIT (https://opensource.org/licenses/MIT).
 
-from types import SimpleNamespace
+from datetime import datetime
 
 import pytest
 
+from gtimelog2odoo.periods import DateWindow
+from gtimelog2odoo.settings import Settings
+
 
 @pytest.fixture
-def make_args():
-    """Build an argparse-like namespace with the CLI defaults."""
+def make_settings():
+    """Build `Settings` with sensible test values."""
 
     def _make(**kwargs):
-        values = dict(week=1, year=2024, day=None, no_attendance=False)
+        values = dict(
+            jira_url="https://jira.example.com/",
+            tempo_url="https://api.tempo.io/4",
+            jira_account_email="me@example.com",
+            date_window=DateWindow(datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59)),
+        )
         values.update(kwargs)
-        return SimpleNamespace(**values)
+        return Settings(**values)
 
     return _make
 

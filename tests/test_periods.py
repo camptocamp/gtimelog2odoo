@@ -9,16 +9,16 @@ from gtimelog2odoo.periods import date_range_for_week, parse_week
 
 
 class TestParseWeek:
-    def test_positive_week_is_used_as_is(self, make_args):
-        assert parse_week(make_args(week=12, year=2023)) == (12, 2023)
+    def test_positive_week_is_used_as_is(self):
+        assert parse_week(12, 2023) == (12, 2023)
 
     @freeze_time("2024-03-20")  # Wednesday, ISO week 12
-    def test_negative_week_is_relative_to_now(self, make_args):
-        assert parse_week(make_args(week=-1, year=1999)) == (11, 2024)
+    def test_negative_week_is_relative_to_now(self):
+        assert parse_week(-1, 1999) == (11, 2024)
 
     @freeze_time("2024-01-10")  # ISO week 02
-    def test_negative_week_crossing_year_boundary(self, make_args):
-        assert parse_week(make_args(week=-3, year=1999)) == (51, 2023)
+    def test_negative_week_crossing_year_boundary(self):
+        assert parse_week(-3, 1999) == (51, 2023)
 
 
 class TestCurrentWeek:

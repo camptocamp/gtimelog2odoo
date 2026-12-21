@@ -7,73 +7,85 @@ from pathlib import Path
 import pytest
 
 from gtimelog2odoo.periods import DateWindow
-from gtimelog2odoo.settings import default_config_path, get_odoo_conf, parse_config
+from gtimelog2odoo.settings import ConfigError, default_config_path, parse_config
+
+MINIMAL = "[gtimelog_exporter]\njira_url = x\ntempo_url = y\njira_account_email = z\n"
+ODOO = "odoo_url = a\nodoo_db = b\nodoo_user = c\n"
 
 
 class TestParseConfig:
-    def test_missing_file(self, make_args, tmp_path):
-        args = make_args(config=str(tmp_path / "nope"))
-        with pytest.raises(Exception, match="does not exist"):
-            parse_config(args)
+    def test_missing_file(self, tmp_path):
+        with pytest.raises(ConfigError, match="does not exist"):
+            parse_config(tmp_path / "nope", week=1, year=2024)
 
-    def test_missing_section(self, make_args, config_file):
-        args = make_args(config=config_file("[other]\na = 1\n"))
-        with pytest.raises(Exception, match=r"\[gtimelog_exporter\]"):
-            parse_config(args)
+    def test_missing_section(self, config_file):
+        with pytest.raises(ConfigError, match=r"\[gtimelog_exporter\]"):
+            parse_config(config_file("[other]\na = 1\n"), week=1, year=2024)
 
-    def test_missing_mandatory_fields(self, make_args, config_file):
+    def test_missing_mandatory_fields(self, config_file):
         body = "[gtimelog_exporter]\njira_url = x\n"
-        args = make_args(config=config_file(body))
-        with pytest.raises(Exception, match="mandatory"):
-            parse_config(args)
+        with pytest.raises(ConfigError, match="mandatory"):
+            parse_config(config_file(body), week=1, year=2024)
 
-    def test_odoo_fields_required_by_default(self, make_args, config_file):
-        body = (
-            "[gtimelog_exporter]\njira_url = x\ntempo_url = y\njira_account_email = z\n"
+    def test_odoo_fields_required_by_default(self, config_file):
+        with pytest.raises(ConfigError, match="mandatory"):
+            parse_config(config_file(MINIMAL), week=1, year=2024)
+
+    def test_no_attendance_flag_drops_odoo_requirement(self, config_file):
+        settings = parse_config(
+            config_file(MINIMAL), week=1, year=2024, no_attendance=True
         )
-        args = make_args(config=config_file(body))
-        with pytest.raises(Exception, match="mandatory"):
-            parse_config(args)
+        assert settings.jira_url == "x"
+        assert settings.no_attendance is True
 
-    def test_no_attendance_flag_drops_odoo_requirement(self, make_args, config_file):
-        body = (
-            "[gtimelog_exporter]\njira_url = x\ntempo_url = y\njira_account_email = z\n"
+    def test_no_attendance_config_option_drops_odoo_requirement(self, config_file):
+        settings = parse_config(
+            config_file(MINIMAL + "no_attendance = 1\n"), week=1, year=2024
         )
-        args = make_args(config=config_file(body), no_attendance=True)
-        assert parse_config(args)["jira_url"] == "x"
+        assert settings.no_attendance is True
 
-    def test_no_attendance_config_option_drops_odoo_requirement(
-        self, make_args, config_file
-    ):
-        body = (
-            "[gtimelog_exporter]\njira_url = x\ntempo_url = y\n"
-            "jira_account_email = z\nno_attendance = 1\n"
-        )
-        args = make_args(config=config_file(body))
-        assert parse_config(args)["no_attendance"] == "1"
-
-    def test_full_config(self, make_args, config_file):
-        args = make_args(config=config_file(), week=1, year=2024)
-        result = parse_config(args)
-        assert result["jira_url"] == "https://jira.example.com/"
-        assert result["odoo_db"] == "db"
-        assert result["date_window"] == DateWindow(
+    def test_full_config(self, config_file):
+        settings = parse_config(config_file(), week=1, year=2024)
+        assert settings.jira_url == "https://jira.example.com/"
+        assert settings.odoo_db == "db"
+        assert settings.no_attendance is False
+        assert settings.date_window == DateWindow(
             datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59, 59)
         )
-        assert "tz_offset" not in result  # computed by OdooClient now
 
-    def test_aliases_keep_their_case(self, make_args, config_file):
-        result = parse_config(make_args(config=config_file()))
-        assert result["aliases"] == {"My-Alias": "ABC-42"}
-
-    def test_no_aliases_section(self, make_args, config_file):
+    def test_optional_values(self, config_file):
         body = (
-            "[gtimelog_exporter]\njira_url = x\ntempo_url = y\n"
-            "jira_account_email = z\nodoo_url = a\nodoo_db = b\n"
-            "odoo_user = c\n"
+            MINIMAL
+            + ODOO
+            + "odoo_port = 443\nodoo_protocol = jsonrpc+ssl\n"
+            + "line_format = categorized\ntempo_reviewer_id = abc\n"
         )
-        result = parse_config(make_args(config=config_file(body)))
-        assert result["aliases"] == {}
+        settings = parse_config(config_file(body), week=1, year=2024)
+        assert settings.odoo_port == "443"
+        assert settings.odoo_protocol == "jsonrpc+ssl"
+        assert settings.line_format == "categorized"
+        assert settings.tempo_reviewer_id == "abc"
+
+    def test_secrets_are_not_read_from_the_file(self, config_file):
+        body = MINIMAL + ODOO + "jira_api_token = leaked\nodoo_password = leaked\n"
+        settings = parse_config(config_file(body), week=1, year=2024)
+        assert settings.jira_api_token == settings.odoo_password == ""
+
+    def test_aliases_keep_their_case(self, config_file):
+        settings = parse_config(config_file(), week=1, year=2024)
+        assert settings.aliases == {"My-Alias": "ABC-42"}
+
+    def test_no_aliases_section(self, config_file):
+        settings = parse_config(config_file(MINIMAL + ODOO), week=1, year=2024)
+        assert settings.aliases == {}
+
+    def test_week_defaults_to_the_current_one(self, config_file):
+        settings = parse_config(config_file())
+        assert settings.date_window.start.weekday() == 0
+
+    def test_too_old_window(self, config_file):
+        with pytest.raises(ConfigError, match="April 1st, 2019"):
+            parse_config(config_file(), week=1, year=2018)
 
 
 def test_local_gtimelogrc_wins(tmp_path, monkeypatch):
@@ -85,21 +97,3 @@ def test_local_gtimelogrc_wins(tmp_path, monkeypatch):
 def test_falls_back_to_gtimelog_config_dir(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert default_config_path() == Path.home() / ".config/gtimelog/gtimelogrc"
-
-
-def test_password_from_environment(monkeypatch):
-    monkeypatch.setenv("ODOO_PASSWORD", "secret")
-    conf = get_odoo_conf({"odoo_user": "me"}, no_interactive=True)
-    assert conf == {"odoo_user": "me", "odoo_password": "secret"}
-
-
-def test_missing_password_in_non_interactive_mode(monkeypatch):
-    monkeypatch.delenv("ODOO_PASSWORD", raising=False)
-    with pytest.raises(Exception, match="ODOO_PASSWORD"):
-        get_odoo_conf({}, no_interactive=True)
-
-
-def test_missing_password_is_prompted_in_interactive_mode(monkeypatch):
-    monkeypatch.delenv("ODOO_PASSWORD", raising=False)
-    monkeypatch.setattr("gtimelog2odoo.settings.getpass", lambda *_: "typed")
-    assert get_odoo_conf({}, no_interactive=False)["odoo_password"] == "typed"

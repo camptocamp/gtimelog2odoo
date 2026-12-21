@@ -8,19 +8,26 @@ except ImportError:
     print("you have to install gtimelog first (pip install gtimelog)")
     raise
 
+from collections import namedtuple
 from datetime import date
 
 from .models import Worklog
 
+Entries = namedtuple("Entries", "attendances worklogs errors")
+Entries.__doc__ = """What was read from gtimelog for a date window.
+
+`errors` lists the messages for the entries that could not be parsed.
+"""
+
 
 class GtimelogParser:
-    def __init__(self, config):
+    def __init__(self, settings):
         self.settings = Settings()
         self.timelog = TimeLog(
             self.settings.get_timelog_file(), self.settings.virtual_midnight
         )
-        self.aliases = config.get("aliases", {})
-        self.line_format = config.get("line_format", "")
+        self.aliases = settings.aliases
+        self.line_format = settings.line_format
         if self.line_format == "categorized":
             self.line_format_str = "category: task description | comment"
             self.delimiter = " "
@@ -40,6 +47,7 @@ class GtimelogParser:
 
         worklogs = []
         attendances = []
+        errors = []
         for start, stop, duration, _tags, entry in window.all_entries():
             if self.skip_entry(entry):
                 continue
@@ -59,8 +67,8 @@ class GtimelogParser:
                     x.strip() for x in line.split(self.delimiter, 1) if x.strip()
                 ]
             except ValueError:
-                print(
-                    f"Entry must be in the format `{self.line_format_str}`. Got ", entry
+                errors.append(
+                    f"Entry must be in the format `{self.line_format_str}`. Got {entry}"
                 )
                 continue
 
@@ -82,4 +90,4 @@ class GtimelogParser:
         if attendances and attendances[-1][1].date() == date.today():
             attendances[-1] = (attendances[-1][0], None)
 
-        return attendances, worklogs
+        return Entries(attendances, worklogs, errors)
