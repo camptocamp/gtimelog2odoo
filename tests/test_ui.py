@@ -34,7 +34,10 @@ class TestReport:
         ui.report(Plan(errors={"bad format": logs[:2]}), show_attendances=False)
         out = capsys.readouterr().out
         assert "Not matching - TO CHECK" in out
-        assert "bad format : ABC-1, ABC-1" in out
+        assert "bad format" in out
+        # each entry tells which day it is about, to be easy to find back
+        assert "2024-01-01 ABC-1 1h 00m : first" in out
+        assert "2024-01-01 ABC-1 0h 30m : second" in out
 
     def test_report_attendances(self, capsys):
         att = [

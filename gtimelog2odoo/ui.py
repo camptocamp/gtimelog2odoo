@@ -76,7 +76,16 @@ def report(plan, show_attendances=True):
         print("Not matching - TO CHECK")
         print("")
         for reason, logs in plan.errors.items():
-            print("  ", reason, ":", ", ".join(log.issue for log in logs))
+            print("  ", reason)
+            for log in logs:
+                print(
+                    "     ",
+                    log.date,
+                    log.issue,
+                    log.human_duration,
+                    ":",
+                    log.comment,
+                )
 
     if show_attendances:
         attendances = plan.attendances
