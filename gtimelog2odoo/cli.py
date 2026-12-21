@@ -55,9 +55,7 @@ def main():  # noqa: C901  TODO: split into smaller functions
 
     if no_attendance:
         odoo_conf = {}
-        print()
-        print("`--no-attendance` flag is ON -> Skipping Odoo attendances")
-        print()
+        ui.info("`--no-attendance` flag is ON -> Skipping Odoo attendances")
     else:
         odoo_conf = get_odoo_conf(config, args.no_interactive)
 
@@ -93,7 +91,9 @@ def main():  # noqa: C901  TODO: split into smaller functions
 
     # 3. Collect GTimelog entries
     gt_parser = GtimelogParser(config)
-    attendances, gt_logs = gt_parser.get_entries(config["date_window"])
+    attendances, gt_logs, parse_errors = gt_parser.get_entries(config["date_window"])
+    for error in parse_errors:
+        ui.warn(error)
     gt_logs, gt_errors = jira.populate_issue_field(gt_logs)
 
     to_create = []
@@ -113,8 +113,7 @@ def main():  # noqa: C901  TODO: split into smaller functions
 
     nothing_to_do = not (gt_errors or to_delete or to_create)
     if nothing_to_do:
-        print()
-        print("All done, nothing to do.")
+        ui.info("All done, nothing to do.")
 
     # 4. Create worklogs (TEMPO API) and repair (JIRA API) and create attendances (Odoo API)
     confirmed = not nothing_to_do and ui.ask_confirmation()
@@ -135,13 +134,18 @@ def main():  # noqa: C901  TODO: split into smaller functions
                 try:
                     jira.repair_estimate(i)
                 except Exception as e:
-                    print(e)
+                    ui.warn(str(e))
 
         if not no_attendance:
             odoo = OdooClient(odoo_conf)
-            odoo.drop_attendances(config["date_window"])
-            for attendance in attendances:
-                odoo.create_attendance(attendance[0], attendance[1])
+            if odoo.drop_attendances(config["date_window"]):
+                ui.warn(
+                    "Some Odoo attendances could not be updated, "
+                    "invoicing period probably closed !"
+                )
+            for check_in, check_out in attendances:
+                if not odoo.create_attendance(check_in, check_out):
+                    ui.warn(f"Error updating attendance for {check_in} to {check_out}")
 
     # 5. Submit Timesheet (TEMPO API)
     ts_state = tempo.get_timesheet_state(config["date_window"])
@@ -156,15 +160,15 @@ def main():  # noqa: C901  TODO: split into smaller functions
             reviewers = _get_reviewers(jira, tempo)
             selected = ui.select_reviewer(reviewers)
             reviewer = selected.get("accountId")
-            print()
-            print(
-                "Please add following line to your gtimelogrc (in gtimelog_exporter section) to avoid having to select a reviewer the next time:\n"
+            ui.info(
+                "Please add following line to your gtimelogrc (in gtimelog_exporter "
+                "section) to avoid having to select a reviewer the next time:\n\n"
+                f"{cfg_reviewer_key} = {reviewer}"
             )
-            print(f"{cfg_reviewer_key} = {reviewer}")
         comment = ui.request_comment()
         res = tempo.submit_timesheet(config["date_window"], reviewer, comment=comment)
         if res:
-            print("Your Timesheet was submitted successfully")
+            ui.info("Your Timesheet was submitted successfully")
 
 
 if __name__ == "__main__":

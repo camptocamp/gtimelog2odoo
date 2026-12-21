@@ -86,3 +86,13 @@ class TestPrompts:
     def test_request_comment(self, monkeypatch):
         monkeypatch.setattr("builtins.input", lambda *_: "hello")
         assert ui.request_comment() == "hello"
+
+
+class TestMessages:
+    def test_info_is_surrounded_by_blank_lines(self, capsys):
+        ui.info("hello")
+        assert capsys.readouterr().out == "\nhello\n\n"
+
+    def test_warn(self, capsys):
+        ui.warn("careful")
+        assert capsys.readouterr().out == "careful\n"

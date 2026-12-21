@@ -43,7 +43,7 @@ def test_window_is_requested_from_timelog(parse):
 
 
 def test_standard_entry(parse):
-    _, _, (attendances, logs) = parse(
+    _, _, (attendances, logs, _errors) = parse(
         [entry((9, 0), 90, "ABC-1: do things | a comment")]
     )
     assert len(logs) == 1
@@ -59,7 +59,7 @@ def test_standard_entry(parse):
 
 
 def test_description_may_contain_colons(parse):
-    _, _, (_, logs) = parse([entry((9, 0), 10, "ABC-1: fix: the thing")])
+    _, _, (_, logs, _errors) = parse([entry((9, 0), 10, "ABC-1: fix: the thing")])
     assert logs[0].comment == "fix: the thing"
 
 
@@ -71,11 +71,13 @@ def test_description_may_contain_colons(parse):
         ": only description",
     ],
 )
-def test_malformed_entries_are_skipped_but_counted_as_attendance(parse, text, capsys):
-    _, _, (attendances, logs) = parse([entry((9, 0), 10, text)])
+def test_malformed_entries_are_skipped_but_counted_as_attendance(parse, text):
+    _, _, (attendances, logs, errors) = parse([entry((9, 0), 10, text)])
     assert logs == []
     assert len(attendances) == 1
-    assert "Entry must be in the format" in capsys.readouterr().out
+    assert errors == [
+        f"Entry must be in the format `task: description | comment`. Got {text}"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -89,12 +91,12 @@ def test_malformed_entries_are_skipped_but_counted_as_attendance(parse, text, ca
     ],
 )
 def test_skipped_entries_have_no_log_and_no_attendance(parse, text):
-    _, _, (attendances, logs) = parse([entry((9, 0), 10, text)])
-    assert logs == [] and attendances == []
+    _, _, (attendances, logs, errors) = parse([entry((9, 0), 10, text)])
+    assert logs == [] and attendances == [] and errors == []
 
 
 def test_contiguous_entries_merge_into_one_attendance(parse):
-    _, _, (attendances, logs) = parse(
+    _, _, (attendances, logs, _errors) = parse(
         [
             entry((9, 0), 60, "ABC-1: one"),
             entry((10, 0), 60, "ABC-2: two"),
@@ -105,7 +107,7 @@ def test_contiguous_entries_merge_into_one_attendance(parse):
 
 
 def test_gap_makes_separate_attendances(parse):
-    _, _, (attendances, _) = parse(
+    _, _, (attendances, _, _errors) = parse(
         [
             entry((9, 0), 60, "ABC-1: one"),
             entry((11, 0), 60, "ABC-2: two"),
@@ -115,7 +117,7 @@ def test_gap_makes_separate_attendances(parse):
 
 
 def test_skipped_entry_breaks_attendance_continuity(parse):
-    _, _, (attendances, _) = parse(
+    _, _, (attendances, _, _errors) = parse(
         [
             entry((9, 0), 60, "ABC-1: one"),
             entry((10, 0), 60, "lunch **"),
@@ -126,14 +128,14 @@ def test_skipped_entry_breaks_attendance_continuity(parse):
 
 
 def test_alias_overrides_issue(parse):
-    _, _, (_, logs) = parse(
+    _, _, (_, logs, _errors) = parse(
         [entry((9, 0), 10, "my-alias: stuff")], aliases={"my-alias": "XYZ-9"}
     )
     assert logs[0].issue == "XYZ-9"
 
 
 def test_categorized_format(parse):
-    parser, _, (_, logs) = parse(
+    parser, _, (_, logs, _errors) = parse(
         [entry((9, 0), 10, "dev: ABC-1 do things | note")], line_format="categorized"
     )
     assert parser.delimiter == " "
@@ -141,7 +143,7 @@ def test_categorized_format(parse):
 
 
 def test_categorized_format_category_is_optional(parse):
-    _, _, (_, logs) = parse(
+    _, _, (_, logs, _errors) = parse(
         [entry((9, 0), 10, "ABC-1 do things")], line_format="categorized"
     )
     assert (logs[0].issue, logs[0].comment) == ("ABC-1", "do things")
@@ -155,11 +157,22 @@ def test_default_format_strings(parse):
 
 @freeze_time("2024-01-02 15:00")
 def test_dangling_attendance_for_today(parse):
-    _, _, (attendances, _) = parse([entry((9, 0), 60, "ABC-1: one")])
+    _, _, (attendances, _, _errors) = parse([entry((9, 0), 60, "ABC-1: one")])
     assert attendances == [(datetime(2024, 1, 2, 9), None)]
 
 
 @freeze_time("2024-01-05 15:00")
 def test_no_dangling_attendance_for_past_days(parse):
-    _, _, (attendances, _) = parse([entry((9, 0), 60, "ABC-1: one")])
+    _, _, (attendances, _, _errors) = parse([entry((9, 0), 60, "ABC-1: one")])
     assert attendances[0][1] == datetime(2024, 1, 2, 10)
+
+
+def test_categorized_format_error_message(parse):
+    _, _, (_, logs, errors) = parse(
+        [entry((9, 0), 10, "dev: nodescription")], line_format="categorized"
+    )
+    assert logs == []
+    assert errors == [
+        "Entry must be in the format `category: task description | comment`. "
+        "Got dev: nodescription"
+    ]

@@ -45,6 +45,7 @@ class OdooClient:
         return self._attendance_default
 
     def drop_attendances(self, date_window):
+        """Delete the attendances of the window, return the ids that could not be."""
         employee_id = self._attendance_defaults()["employee_id"]
         attendance_ids = self.client.env["hr.attendance"].search(
             [
@@ -57,23 +58,20 @@ class OdooClient:
         )
         # TODO: we should avoid deletion of all records when not required.
         # If they have not changed, it's pointless to do it.
-        error_removing_all = False
+        not_removed = []
         if attendance_ids:
             try:
                 self.client.env["hr.attendance"].unlink(attendance_ids)
             except odoorpc.error.RPCError:
-                error_removing_all = True
-        if error_removing_all:
-            for attendance_id in attendance_ids:
-                try:
-                    self.client.env["hr.attendance"].unlink(attendance_id)
-                except odoorpc.error.RPCError:
-                    pass
-            print(
-                "Some Odoo attendances could not be updated, invoicing period probably closed !"
-            )
+                for attendance_id in attendance_ids:
+                    try:
+                        self.client.env["hr.attendance"].unlink(attendance_id)
+                    except odoorpc.error.RPCError:
+                        not_removed.append(attendance_id)
+        return not_removed
 
     def create_attendance(self, check_in, check_out):
+        """Create an attendance, return False if Odoo refused it."""
         delta = timedelta(seconds=self._get_tz_offset())
         values = {
             "employee_id": self._attendance_defaults()["employee_id"],
@@ -85,8 +83,5 @@ class OdooClient:
         try:
             self.client.env["hr.attendance"].create(values)
         except odoorpc.error.RPCError:
-            print(
-                "Error updating attendance for {} to {}".format(
-                    values["check_in"], values["check_out"]
-                )
-            )
+            return False
+        return True

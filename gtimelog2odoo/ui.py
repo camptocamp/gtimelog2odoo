@@ -6,6 +6,16 @@ from itertools import groupby
 from .models import Worklog
 
 
+def info(message=""):
+    print()
+    print(message)
+    print()
+
+
+def warn(message):
+    print(message)
+
+
 def ask_confirmation():
     print()
     confirm = input("Confirm? (y/N) ")
