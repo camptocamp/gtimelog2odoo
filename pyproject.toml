@@ -18,7 +18,6 @@ dynamic = ["version"]
 dependencies = [
     "click",
     "gtimelog",
-    "odoorpc",
     "python-dateutil",
     "requests",
     "rich",
@@ -26,7 +25,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Only needed to push Odoo attendances (deprecated)
-attendance = ["tzlocal"]
+attendance = ["odoorpc", "tzlocal"]
 
 [project.urls]
 homepage = "https://github.com/camptocamp/gtimelog2odoo"
@@ -39,6 +38,7 @@ g2o = "gtimelog2odoo.cli:main"
 [dependency-groups]
 dev = [
     "freezegun",
+    "odoorpc",
     "pre-commit",
     "pytest",
     "pytest-cov",
@@ -48,6 +48,11 @@ dev = [
 [build-system]
 requires = ["hatchling>=1.27.0", "hatch-vcs>=0.4.0"]
 build-backend = "hatchling.build"
+
+[tool.uv]
+# gtimelog is used only for its pure modules (settings, timelog): its GUI
+# dependencies, which need the GObject and cairo system libraries, are not needed
+exclude-dependencies = ["pygobject", "pycairo"]
 
 [tool.hatch.version]
 source = "vcs"

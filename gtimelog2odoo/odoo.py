@@ -4,18 +4,19 @@
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
-import odoorpc
-
 try:
+    import odoorpc
     from tzlocal import get_localzone
 except ImportError:
-    get_localzone = None
+    odoorpc = get_localzone = None
 
 
 class OdooClient:
     def __init__(self, settings):
-        if get_localzone is None:
-            raise Exception("Please install tzlocal (pip install tzlocal)")
+        if odoorpc is None:
+            raise ImportError(
+                "Odoo attendances need odoorpc and tzlocal: install gtimelog2odoo[attendance]"
+            )
         self.client = odoorpc.ODOO(
             host=urlparse(settings.odoo_url).netloc,
             protocol=settings.odoo_protocol,

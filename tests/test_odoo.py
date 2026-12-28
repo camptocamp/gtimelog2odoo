@@ -23,6 +23,12 @@ def odoo():
     return client
 
 
+@mock.patch("gtimelog2odoo.odoo.odoorpc", None)
+def test_missing_odoorpc_is_explained(make_settings):
+    with pytest.raises(ImportError, match=r"gtimelog2odoo\[attendance\]"):
+        OdooClient(make_settings())
+
+
 def test_drop_attendances_searches_the_window_for_the_employee(odoo):
     odoo.attendance.search.return_value = []
     assert odoo.drop_attendances(WINDOW) == []
