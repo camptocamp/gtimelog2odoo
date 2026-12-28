@@ -49,6 +49,11 @@ dev = [
 requires = ["hatchling>=1.27.0", "hatch-vcs>=0.4.0"]
 build-backend = "hatchling.build"
 
+[tool.uv]
+# gtimelog is used only for its pure modules (settings, timelog): its GUI
+# dependencies, which need the GObject and cairo system libraries, are not needed
+exclude-dependencies = ["pygobject", "pycairo"]
+
 [tool.hatch.version]
 source = "vcs"
 raw-options = { fallback_version = "0.0.0" }

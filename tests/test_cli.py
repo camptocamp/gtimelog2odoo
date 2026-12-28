@@ -167,3 +167,15 @@ def test_the_cli_starts_without_odoorpc():
     )
     assert proc.returncode == 0, proc.stderr
     assert "--no-attendance" in proc.stdout
+
+
+def test_the_cli_does_not_need_gobject():
+    # gtimelog is used for its pure modules: the GUI bindings are not needed
+    code = (
+        "import sys; sys.modules['gi'] = None\n"
+        "from gtimelog2odoo import cli; cli.main(['--help'])"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+    assert proc.returncode == 0, proc.stderr

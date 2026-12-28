@@ -14,11 +14,6 @@ jobs:
         python-version: ["3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
-      # gtimelog depends on PyGObject, which needs system headers to build.
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake pkgconf libcairo2-dev gir1.2-girepository-2.0 libgirepository-2.0-dev
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python-version }}
