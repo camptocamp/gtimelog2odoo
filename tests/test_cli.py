@@ -136,6 +136,7 @@ def test_submit_with_configured_reviewer(run, world, config_file):
 def test_submit_choosing_the_reviewer(run, world):
     result = run("--submit", "--no-attendance", env=TOKENS, input="n\ny\n1\nthanks\n")
     assert result.exit_code == 0, result.output
+    assert "; Reviewer: Alice\n" in result.output
     assert "tempo_reviewer_id = a1" in result.output
     assert world.tempo.submit_timesheet.call_args[0][1] == "a1"
 

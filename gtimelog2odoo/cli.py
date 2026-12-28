@@ -54,8 +54,9 @@ def _submit_timesheet(settings, jira, tempo, select_reviewer):
         selected = ui.select_reviewer(sync.get_reviewers(jira, tempo))
         reviewer = selected.get("accountId")
         ui.info(
-            "Please add following line to your gtimelogrc (in gtimelog_exporter "
+            "Please add following lines to your gtimelogrc (in gtimelog_exporter "
             "section) to avoid having to select a reviewer the next time:\n\n"
+            f"; Reviewer: {selected['name']}\n"
             f"tempo_reviewer_id = {reviewer}"
         )
     comment = ui.request_comment()
