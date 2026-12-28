@@ -3,14 +3,16 @@
 
 
 class Worklog:
-    def __init__(self, _id, issue, duration, date, comment):
+    def __init__(self, _id, issue, duration, date, comment, tempo_id=None):
         self.id = int(_id) if _id else None
         self.issue = issue
         self.duration = duration
         self.date = date
         self.comment = comment
+        # id of the worklog in Tempo, needed to delete it (None for gtimelog)
+        self.tempo_id = tempo_id
 
-    __slots__ = ("id", "issue", "duration", "date", "comment")
+    __slots__ = ("id", "issue", "duration", "date", "comment", "tempo_id")
 
     def _asdict(self):
         return {k: getattr(self, k) for k in ("issue", "duration", "date", "comment")}

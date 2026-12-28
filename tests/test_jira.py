@@ -77,3 +77,23 @@ def test_populate_reports_unknown_issues_by_reason(jira):
     assert resolved == [good]
     assert dict(errors) == {"Not Found": [bad]}
     assert bad.id is None
+
+
+def test_repair_estimate_keeps_the_jira_path(jira):
+    # a Jira installed under a path: the URL must not be relative to the root
+    jira.jira_url = "https://jira.example.com/jira/"
+    jira.get_issue = mock.Mock(
+        return_value=response(
+            fields={
+                "timetracking": {
+                    "originalEstimate": "2h",
+                    "originalEstimateSeconds": 7200,
+                    "timeSpentSeconds": 3600,
+                }
+            }
+        )
+    )
+    jira.jira_session = mock.Mock()
+    jira.repair_estimate("ABC-1")
+    (url,), _kwargs = jira.jira_session.put.call_args
+    assert url == "https://jira.example.com/jira/rest/api/latest/issue/ABC-1"
