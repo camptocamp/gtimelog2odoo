@@ -17,8 +17,7 @@ class TempoClient:
         self.tempo_api_token = settings.tempo_api_token
         self.account_id = account_id
         self.tempo_session = self.init_tempo_session()
-        self.worklog_url = urljoin(self.tempo_url, f"worklogs/user/{self.account_id}")
-        self.worklog_create_url = urljoin(self.tempo_url, "worklogs")
+        self.worklogs_url = urljoin(self.tempo_url, "worklogs")
         self.timesheet_get_reviewers_url = urljoin(
             self.tempo_url, f"timesheet-approvals/user/{self.account_id}/reviewers"
         )
@@ -46,7 +45,7 @@ class TempoClient:
         }
 
     def get_worklogs(self, date_window):
-        url = self.worklog_url
+        url = f"{self.worklogs_url}/user/{self.account_id}"
         params = self._prepare_params_from_date_window(date_window)
         params.update(
             {
@@ -66,6 +65,7 @@ class TempoClient:
                         entry["timeSpentSeconds"],
                         parser.parse(entry["startDate"]).date(),
                         entry["description"],
+                        tempo_id=entry["tempoWorklogId"],
                     )
                 )
 
@@ -86,7 +86,7 @@ class TempoClient:
         }
 
         response = self.tempo_session.post(
-            self.worklog_create_url,
+            self.worklogs_url,
             json=values,
         )
         if response.ok:
@@ -97,8 +97,11 @@ class TempoClient:
             )
 
     def delete_worklog(self, worklog):
-        url = urljoin(self.worklog_url, worklog.id)
-        return self.tempo_session.delete(url)
+        # DELETE /worklogs/{tempoWorklogId}
+        url = f"{self.worklogs_url}/{worklog.tempo_id}"
+        response = self.tempo_session.delete(url)
+        response.raise_for_status()
+        return response
 
     def get_reviewers(self):
         """Return the raw reviewers (`accountId`, `self` URL, ...)."""

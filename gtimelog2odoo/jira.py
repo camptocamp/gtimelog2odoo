@@ -127,7 +127,7 @@ class JiraClient:
                     }
                 }
             }
-            url = urljoin(self.jira_url, f"/rest/api/latest/issue/{issue}")
+            url = urljoin(self.jira_url, f"rest/api/latest/issue/{issue}")
             self.jira_session.put(url, json=payload)
         except KeyError as err:
             raise Exception(
