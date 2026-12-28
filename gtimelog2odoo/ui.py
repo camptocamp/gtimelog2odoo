@@ -162,6 +162,14 @@ def _to_check_panel(errors):
     )
 
 
+def timesheet_state(week, state):
+    console.print(
+        Text.assemble(
+            "Timesheet ", (f"week {week}", "cyan"), " is in state ", (state, "bold")
+        )
+    )
+
+
 def report(plan, show_attendances=True):
     for error in plan.parse_errors:
         warn(error)

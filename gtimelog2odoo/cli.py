@@ -139,11 +139,10 @@ def main(
         )
         ui.report_result(result)
 
-    if (
-        submit
-        and tempo.get_timesheet_state(settings.date_window) == "OPEN"
-        and ui.ask_submit_timesheet()
-    ):
+    state = tempo.get_timesheet_state(settings.date_window)
+    ui.timesheet_state(settings.date_window.start.isocalendar().week, state)
+
+    if submit and state == "OPEN" and ui.ask_submit_timesheet():
         _submit_timesheet(settings, jira, tempo, select_reviewer)
 
 

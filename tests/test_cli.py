@@ -113,9 +113,12 @@ def test_nothing_to_do(run, world):
     world.tempo.create_worklog.assert_not_called()
 
 
-def test_timesheet_is_not_fetched_without_submit(run, world):
-    run("--no-attendance", env=TOKENS, input="n\n")
-    world.tempo.get_timesheet_state.assert_not_called()
+def test_timesheet_state_is_shown_after_the_sync(run, world):
+    world.tempo.get_timesheet_state.return_value = "APPROVED"
+    result = run("--no-attendance", env=TOKENS, input="n\n")
+    assert result.exit_code == 0, result.output
+    assert "Timesheet week 1 is in state APPROVED" in result.output
+    world.tempo.submit_timesheet.assert_not_called()
 
 
 def test_submit_with_configured_reviewer(run, world, config_file):
