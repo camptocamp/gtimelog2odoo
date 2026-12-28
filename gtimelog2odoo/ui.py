@@ -110,6 +110,7 @@ def _worklog_table(title, logs, style):
                 log.human_duration,
                 Text(log.comment or ""),
             )
+        table.add_row()
     return table
 
 
@@ -203,6 +204,21 @@ def report(plan, show_attendances=True):
                 (f"{checks} to check", "yellow"),
             )
         )
+
+
+def report_tempo(logs, errors, date_window, state):
+    """What Tempo holds for the week: its worklogs, their total and the state."""
+    _year, week, _dow = date_window.start.isocalendar()
+    if logs:
+        console.print(_worklog_table(f"Found in Tempo ({len(logs)})", logs, "cyan"))
+        total = _duration(sum(log.duration for log in logs))
+        console.print(Text.assemble("Total ", (total, "bold")))
+    else:
+        console.print(Text("No worklogs in Tempo for this week."))
+    if errors:
+        console.print(_to_check_panel(errors))
+    console.print()
+    timesheet_state(week, state)
 
 
 def report_summary(summaries):

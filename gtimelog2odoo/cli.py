@@ -116,6 +116,11 @@ def _submit_timesheet(settings, jira, tempo, select_reviewer):
     help='Try to update the "Remaining Estimate" of the impacted issues.',
 )
 @click.option(
+    "--print-tempo",
+    is_flag=True,
+    help="Print the Tempo worklogs of the week and the timesheet state.",
+)
+@click.option(
     "--summary",
     is_flag=True,
     help="Print the Tempo daily work and timesheet state of the last 4 weeks.",
@@ -129,6 +134,7 @@ def main(
     submit,
     select_reviewer,
     repair_estimate,
+    print_tempo,
     summary,
 ):
     """Push the GTimeLog entries to Jira (Tempo) and, optionally, Odoo."""
@@ -138,7 +144,7 @@ def main(
         year,
         no_attendance,
         no_interactive,
-        read_only=summary,
+        read_only=summary or print_tempo,
     )
 
     jira = JiraClient(settings)
@@ -149,6 +155,14 @@ def main(
         return
 
     ui.header(settings.date_window)
+
+    if print_tempo:
+        logs, errors = jira.populate_issue_field(
+            tempo.get_worklogs(settings.date_window)
+        )
+        state = tempo.get_timesheet_state(settings.date_window)
+        ui.report_tempo(logs, errors, settings.date_window, state)
+        return
 
     plan = sync.build_plan(settings, jira, tempo, GtimelogParser(settings))
     ui.report(plan, show_attendances=not settings.no_attendance)

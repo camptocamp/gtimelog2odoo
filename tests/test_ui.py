@@ -237,3 +237,32 @@ class TestSummary:
         total = next(line for line in lines if "Total" in line)
         assert day2.endswith("12h 00m") and day1.endswith(" 3h 05m")
         assert len(day1) == len(day2) == len(total)
+
+
+class TestTempo:
+    WINDOW = DateWindow(datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59, 59))
+
+    def test_worklogs_with_total_and_timesheet_state(self, out):
+        logs = [
+            Worklog(None, "ABC-1", 3600, date(2024, 1, 2), "first"),
+            Worklog(None, "ABC-2", 1800, date(2024, 1, 2), "second"),
+        ]
+        ui.report_tempo(logs, {}, self.WINDOW, "OPEN")
+        text = out.getvalue()
+        assert "Found in Tempo (2)" in text
+        assert "ABC-1" in text and "first" in text and "second" in text
+        assert "Total 1h 30m" in text
+        assert "Timesheet week 1 is in state OPEN" in text
+
+    def test_no_worklogs(self, out):
+        ui.report_tempo([], {}, self.WINDOW, "APPROVED")
+        text = out.getvalue()
+        assert "No worklogs in Tempo for this week." in text
+        assert "Total" not in text
+        assert "Timesheet week 1 is in state APPROVED" in text
+
+    def test_unresolved_worklogs_are_listed(self, out):
+        logs = [Worklog(None, "bad", 3600, date(2024, 1, 2), "lost")]
+        ui.report_tempo([], {"unknown issue": logs}, self.WINDOW, "OPEN")
+        text = out.getvalue()
+        assert "To check" in text and "unknown issue" in text

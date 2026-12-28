@@ -45,6 +45,7 @@ The command is available as `gtimelog2odoo` and as the shorter `g2o`.
 * --submit : Offer to submit the Tempo timesheet
 * --select-reviewer : Choose the timesheet reviewer, even if one is configured
 * -r, --repair-estimate : Update the "Remaining Estimate" of the impacted issues
+* --print-tempo : Print the Tempo worklogs of the week and the timesheet state (nothing is pushed)
 * --summary : Print the Tempo daily work and the timesheet state of the last 4 weeks (nothing is pushed)
 
 Run `gtimelog2odoo --help` for the full list.
