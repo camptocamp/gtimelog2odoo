@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.11'",
@@ -546,7 +546,6 @@ source = { editable = "." }
 dependencies = [
     { name = "click" },
     { name = "gtimelog" },
-    { name = "odoorpc" },
     { name = "python-dateutil", version = "3.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "python-dateutil", version = "4.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "requests" },
@@ -555,12 +554,14 @@ dependencies = [
 
 [package.optional-dependencies]
 attendance = [
+    { name = "odoorpc" },
     { name = "tzlocal" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "freezegun" },
+    { name = "odoorpc" },
     { name = "pre-commit", version = "4.6.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "pre-commit", version = "4.7.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "pytest" },
@@ -572,7 +573,7 @@ dev = [
 requires-dist = [
     { name = "click" },
     { name = "gtimelog" },
-    { name = "odoorpc" },
+    { name = "odoorpc", marker = "extra == 'attendance'" },
     { name = "python-dateutil" },
     { name = "requests" },
     { name = "rich" },
@@ -583,6 +584,7 @@ provides-extras = ["attendance"]
 [package.metadata.requires-dev]
 dev = [
     { name = "freezegun" },
+    { name = "odoorpc" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
