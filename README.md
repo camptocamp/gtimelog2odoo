@@ -7,15 +7,7 @@ respectively to Odoo and Jira.
 
 The project is a Python package managed with [uv](https://docs.astral.sh/uv/).
 
-GTimeLog depends on PyGObject, which needs a few system packages to build.
-On Ubuntu 26.04:
-
-```
-sudo apt install cmake systemd-dev pkgconf libcairo2-dev \
-    gir1.2-girepository-2.0 libgirepository-2.0-dev
-```
-
-Then install the tool:
+Install the tool:
 
 ```
 uv tool install git+https://github.com/camptocamp/gtimelog2odoo
@@ -23,19 +15,15 @@ uv tool install git+https://github.com/camptocamp/gtimelog2odoo
 uv tool install "gtimelog2odoo[attendance] @ git+https://github.com/camptocamp/gtimelog2odoo"
 ```
 
-Or, from a checkout, to develop:
-
-```
-uv sync
-uv run gtimelog2odoo -h
-uv run pytest
-```
-
 ## Usage
 
 The command is available as `gtimelog2odoo` and as the shorter `g2o`.
 
-> usage: gtimelog2odoo [-h] [-c CONFIG] [-w WEEK] [-y YEAR] [--no-interactive]
+```
+gtimelog2odoo [OPTIONS]
+```
+
+Run `gtimelog2odoo --help` for the full list. The main options are:
 
 * -c : Configuration file location (default: `./gtimelogrc` if it exists, otherwise `~/.config/gtimelog/gtimelogrc`)
 * -w : ISO 8601 week number to synchronize (default: current week)
@@ -46,26 +34,27 @@ The command is available as `gtimelog2odoo` and as the shorter `g2o`.
 * --select-reviewer : Choose the timesheet reviewer, even if one is configured
 * -r, --repair-estimate : Update the "Remaining Estimate" of the impacted issues
 
-Run `gtimelog2odoo --help` for the full list.
+### Week selection
 
-TIP: Week number can be a negative number like -1 to use previous week.
-The year will be computed automatically based on current year.
--y parameter will be ignored.
+A negative week is relative to the current week (`-1` is the previous week), and the `-y` parameter is then ignored.
+A positive week uses the year given with `-y` (default: current year).
 
-For instance: if current week is the 1st of 2020 and you push -w 2
-it will push week 51 of 2019.
+For instance: `-w -1` synchronizes the previous week, whatever the year,
+and `-w 2 -y 2020` synchronizes week 2 of 2020.
+
+### Attendances
 
 If you want to skip attendances you can use `--no-attendance` or set `no_attendance = 1` in `gtimelogrc`.
 
-## Submit
+### Submitting the timesheet
 
-To submit TS to JIRA, use `--submit` option.
+To submit the Tempo timesheet, use the `--submit` option.
 
-## Configuration file
+## Configuration
 
 By default, the tool uses a `gtimelogrc` file in the current directory if there is one,
 otherwise GTimeLog's own configuration file (`~/.config/gtimelog/gtimelogrc`).
-You can change the location with the parameter described above.
+You can change the location with the `-c` parameter.
 
 Copy the content of `gtimelogrc.example` into your configuration file and add your changes.
 
@@ -73,31 +62,38 @@ Copy the content of `gtimelogrc.example` into your configuration file and add yo
 
 You can add as many aliases as you want in the corresponding configuration file section.
 Each alias is a key/value combination:
-> daily_alias = BSDEV-42
+
+```
+daily_alias = BSDEV-42
+```
 
 ### Passwords
 
-Upon script execution, you will be prompted for your Odoo password and Jira/Tempo tokens.
+Upon script execution, you will be prompted for your Jira and Tempo tokens, and for your Odoo password unless attendances are skipped.
 
 You can also use `ODOO_PASSWORD`, `JIRA_API_TOKEN` and `TEMPO_API_TOKEN` environment variables to pass to the script.
 In case the flag non-interactive is set, it is mandatory to use environment variables.
 
-TIP: copy `set_passwords.example` to `set_passwords` and modify it according to your LP passwords.
+TIP: copy `set_passwords.example` to `set_passwords` and modify it according to your LastPass entries.
 Then source it to set all credentials on the fly with:
 
 ```
 . ./set_passwords
 ```
 
-## GTimeLog Entry Format
+## GTimeLog entry format
 
 The script will parse GTimeLog entries with the following format:
 
-> [TASK|alias for a task]: description | comment
+```
+[TASK|alias for a task]: description | comment
+```
 
 or if you want to keep the category for your own usage:
 
-> category: [TASK|alias for a task] description | comment
+```
+category: [TASK|alias for a task] description | comment
+```
 
 Where
 
@@ -106,22 +102,34 @@ Where
 * "description" is what you have done
 * (opt) "comment" will be stripped and won't be pushed to Tempo
 
-if `line_format` is `categorized`
+If `line_format = categorized` is set in the configuration file:
+
 * (opt) "category" for instance a project name it won't be pushed
-
-configuration option:
-
 
 ### Examples
 
 * Log work to task BSMP-42 with description "Investigate Issue"
-  > BSMP-42: Investigate issue
+
+  ```
+  BSMP-42: Investigate issue
+  ```
+
 * Log work to task aliased by `daily` with description "Daily Meeting"
-  > daily: Daily Meeting
 
-## License
+  ```
+  daily: Daily Meeting
+  ```
 
-MIT, see [LICENSE](LICENSE).
+## Development
+
+From a checkout:
+
+```
+uv sync
+uv run gtimelog2odoo -h
+uv run pytest
+uv run pre-commit run --all-files
+```
 
 ## Roadmap
 
@@ -129,3 +137,7 @@ MIT, see [LICENSE](LICENSE).
 * Optimize logs aggregation
 * Better error management
 * Add a `--detail` option to show the detailed summary of each card (every entry with its day and comment); by default group the worklogs by issue, e.g. a single `BSDEV-42` line with the sum of the time
+
+## License
+
+MIT, see [LICENSE](LICENSE).
