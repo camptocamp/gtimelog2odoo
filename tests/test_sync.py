@@ -186,3 +186,22 @@ def test_get_reviewers_combines_tempo_and_jira_data():
         "1": {"name": "Alice", "accountId": "a1"},
         "2": {"name": "Bob", "accountId": "a2"},
     }
+
+
+class TestBuildSummary:
+    def test_last_weeks_end_with_the_week_of_the_settings(self, make_settings):
+        settings = make_settings()
+        tempo = mock.Mock()
+        tempo.get_worklogs.side_effect = lambda window: [log(duration=60)]
+        tempo.get_timesheet_state.side_effect = ["APPROVED", "OPEN"]
+
+        summaries = sync.build_summary(settings, tempo, weeks=2)
+
+        assert [s.date_window.start for s in summaries] == [
+            datetime(2023, 12, 25),
+            datetime(2024, 1, 1),
+        ]
+        assert summaries[-1].date_window == settings.date_window
+        assert [s.state for s in summaries] == ["APPROVED", "OPEN"]
+        assert summaries[0].worklogs[0].duration == 60
+        assert tempo.get_worklogs.call_count == 2

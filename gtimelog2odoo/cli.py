@@ -26,19 +26,25 @@ def _get_secret(env_name, label, no_interactive):
     return click.prompt(label, hide_input=True)
 
 
-def _load_settings(config_file, week, year, no_attendance, no_interactive):
+def _load_settings(
+    config_file, week, year, no_attendance, no_interactive, read_only=False
+):
+    """Read the settings and the secrets. A read-only command does not need Odoo."""
     try:
         settings = parse_config(
-            config_file, week=week, year=year, no_attendance=no_attendance
+            config_file,
+            week=week,
+            year=year,
+            no_attendance=no_attendance or read_only,
         )
     except ConfigError as err:
         raise click.ClickException(str(err)) from err
-    if settings.no_attendance:
-        ui.info("`--no-attendance` flag is ON -> Skipping Odoo attendances")
-    else:
+    if not settings.no_attendance:
         settings.odoo_password = _get_secret(
             "ODOO_PASSWORD", "Odoo password", no_interactive
         )
+    elif not read_only:
+        ui.info("`--no-attendance` flag is ON -> Skipping Odoo attendances")
     settings.jira_api_token = _get_secret(
         "JIRA_API_TOKEN", "Jira API token", no_interactive
     )
@@ -109,6 +115,11 @@ def _submit_timesheet(settings, jira, tempo, select_reviewer):
     is_flag=True,
     help='Try to update the "Remaining Estimate" of the impacted issues.',
 )
+@click.option(
+    "--summary",
+    is_flag=True,
+    help="Print the Tempo daily work and timesheet state of the last 4 weeks.",
+)
 def main(
     config_file,
     week,
@@ -118,14 +129,26 @@ def main(
     submit,
     select_reviewer,
     repair_estimate,
+    summary,
 ):
     """Push the GTimeLog entries to Jira (Tempo) and, optionally, Odoo."""
-    settings = _load_settings(config_file, week, year, no_attendance, no_interactive)
-
-    ui.header(settings.date_window)
+    settings = _load_settings(
+        config_file,
+        week,
+        year,
+        no_attendance,
+        no_interactive,
+        read_only=summary,
+    )
 
     jira = JiraClient(settings)
     tempo = TempoClient(settings, jira.account_id)
+
+    if summary:
+        ui.report_summary(sync.build_summary(settings, tempo))
+        return
+
+    ui.header(settings.date_window)
 
     plan = sync.build_plan(settings, jira, tempo, GtimelogParser(settings))
     ui.report(plan, show_attendances=not settings.no_attendance)

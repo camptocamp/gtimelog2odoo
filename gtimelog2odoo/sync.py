@@ -7,8 +7,10 @@ Nothing here prints or prompts: everything is returned to the caller.
 """
 
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from .odoo import OdooClient
+from .periods import DateWindow
 
 
 @dataclass
@@ -90,6 +92,34 @@ def apply_plan(
                 result.attendances_refused.append((check_in, check_out))
 
     return result
+
+
+@dataclass
+class WeekSummary:
+    date_window: DateWindow
+    worklogs: list
+    state: str
+
+
+def build_summary(settings, tempo, weeks=4):
+    """Tempo worklogs and timesheet state of the last `weeks` weeks, oldest first.
+
+    The last week is the one of the settings.
+    """
+    last = settings.date_window
+    summaries = []
+    for ago in reversed(range(weeks)):
+        window = DateWindow(
+            last.start - timedelta(weeks=ago), last.stop - timedelta(weeks=ago)
+        )
+        summaries.append(
+            WeekSummary(
+                window,
+                tempo.get_worklogs(window),
+                tempo.get_timesheet_state(window),
+            )
+        )
+    return summaries
 
 
 def get_reviewers(jira, tempo):

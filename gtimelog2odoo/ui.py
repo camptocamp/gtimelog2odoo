@@ -205,6 +205,27 @@ def report(plan, show_attendances=True):
         )
 
 
+def report_summary(summaries):
+    """One block per week: the time of each day, the total and the timesheet state."""
+    for summary in summaries:
+        window = summary.date_window
+        year, week, _dow = window.start.isocalendar()
+        console.print()
+        console.rule(
+            f"[bold]Week {week} / {year}[/] · "
+            f"{window.start:%d %b} → {window.stop:%d %b}",
+            style="blue",
+        )
+        logs = sorted(summary.worklogs, key=lambda log: log.date)
+        # durations are right-aligned, so that 9h and 12h end in the same column
+        for day, day_logs in groupby(logs, key=lambda log: log.date):
+            day_total = sum(log.duration for log in day_logs)
+            console.print(f"  {day:%a %d %b}  {_duration(day_total):>7}")
+        total = _duration(sum(log.duration for log in logs))
+        console.print(Text.assemble(f"  {'Total':<10}  ", (f"{total:>7}", "bold")))
+        timesheet_state(week, summary.state)
+
+
 def report_result(result):
     """Tell what was done when applying a plan, and what could not be."""
     parts = []

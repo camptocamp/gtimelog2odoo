@@ -155,3 +155,18 @@ def test_configuration_errors_are_reported_cleanly(run, tmp_path):
     assert result.exit_code == 1
     assert "Error: Configuration file" in result.output
     assert "Traceback" not in result.output
+
+
+def test_summary_shows_the_last_four_weeks_and_changes_nothing(run, world):
+    world.tempo.get_worklogs.return_value = [
+        Worklog(10, "ABC-1", 3600, date(2024, 1, 2), "work")
+    ]
+    result = run("--summary", env={"JIRA_API_TOKEN": "jt", "TEMPO_API_TOKEN": "tt"})
+    assert result.exit_code == 0, result.output
+    assert world.tempo.get_worklogs.call_count == 4
+    assert world.tempo.get_timesheet_state.call_count == 4
+    assert "Week 1 / 2024" in result.output
+    assert "1h 00m" in result.output
+    world.reader.get_entries.assert_not_called()
+    world.tempo.create_worklog.assert_not_called()
+    world.tempo.delete_worklog.assert_not_called()
