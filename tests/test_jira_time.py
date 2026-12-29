@@ -19,16 +19,9 @@ convert = JiraClient.convert_seconds_to_jira_time
         (7 * 3600 + 59 * 60, "7h 59m"),
         (8 * 3600, "1d"),
         (16 * 3600, "2d"),
+        (5 * 8 * 3600, "1w"),
+        (9 * 8 * 3600 + 300, "1w 4d 5m"),
     ],
 )
 def test_convert_seconds_to_jira_time(seconds, expected):
     assert convert(seconds) == expected
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="known bug: days are computed from the total, not the remainder "
-    "after weeks, so 1 week gives '1w 5d'",
-)
-def test_convert_one_week():
-    assert convert(5 * 8 * 3600) == "1w"

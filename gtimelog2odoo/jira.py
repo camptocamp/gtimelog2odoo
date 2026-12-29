@@ -12,7 +12,7 @@ class JiraClient:
     @staticmethod
     def convert_seconds_to_jira_time(seconds):
         weeks, remainder = divmod(seconds, 5 * 8 * 3600)
-        days, remainder = divmod(seconds, 8 * 3600)
+        days, remainder = divmod(remainder, 8 * 3600)
         hours, remainder = divmod(remainder, 3600)
         minutes, _ = divmod(remainder, 60)
 
