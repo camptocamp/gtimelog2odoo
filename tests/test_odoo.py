@@ -1,7 +1,7 @@
 # Copyright 2026 Camptocamp SA
 # License MIT (https://opensource.org/licenses/MIT).
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 import odoorpc
@@ -47,6 +47,41 @@ def test_drop_attendances_falls_back_to_one_by_one(odoo):
 
     odoo.attendance.unlink.side_effect = unlink
     assert odoo.drop_attendances(WINDOW) == [2]
+
+
+def test_init_logs_in_and_reads_the_uid(make_settings):
+    settings = make_settings(
+        odoo_url="https://odoo.example.com/",
+        odoo_protocol="jsonrpc+ssl",
+        odoo_port="443",
+        odoo_db="db",
+        odoo_user="me",
+        odoo_password="pw",
+    )
+    with mock.patch("gtimelog2odoo.odoo.odoorpc") as odoorpc_module:
+        client = OdooClient(settings)
+    odoorpc_module.ODOO.assert_called_once_with(
+        host="odoo.example.com", protocol="jsonrpc+ssl", port="443"
+    )
+    odoo_connection = odoorpc_module.ODOO.return_value
+    odoo_connection.login.assert_called_once_with(db="db", login="me", password="pw")
+    assert client._uid is odoo_connection.env.uid
+
+
+def test_tz_offset_is_the_local_utc_offset():
+    local_tz = timezone(timedelta(hours=2))
+    with mock.patch("gtimelog2odoo.odoo.get_localzone", return_value=local_tz):
+        assert OdooClient._get_tz_offset() == 7200
+
+
+def test_attendance_defaults_are_read_once(odoo):
+    odoo._attendance_default = None
+    odoo.client.env["hr.attendance"].default_get.return_value = {"employee_id": 7}
+    assert odoo._attendance_defaults() == {"employee_id": 7}
+    assert odoo._attendance_defaults() == {"employee_id": 7}
+    odoo.client.env["hr.attendance"].default_get.assert_called_once_with(
+        ["employee_id"]
+    )
 
 
 @mock.patch.object(OdooClient, "_get_tz_offset", return_value=3600)
