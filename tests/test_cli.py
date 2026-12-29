@@ -113,9 +113,12 @@ def test_nothing_to_do(run, world):
     world.tempo.create_worklog.assert_not_called()
 
 
-def test_timesheet_is_not_fetched_without_submit(run, world):
-    run("--no-attendance", env=TOKENS, input="n\n")
-    world.tempo.get_timesheet_state.assert_not_called()
+def test_timesheet_state_is_shown_after_the_sync(run, world):
+    world.tempo.get_timesheet_state.return_value = "APPROVED"
+    result = run("--no-attendance", env=TOKENS, input="n\n")
+    assert result.exit_code == 0, result.output
+    assert "Timesheet week 1 is in state APPROVED" in result.output
+    world.tempo.submit_timesheet.assert_not_called()
 
 
 def test_submit_with_configured_reviewer(run, world, config_file):
@@ -152,3 +155,33 @@ def test_configuration_errors_are_reported_cleanly(run, tmp_path):
     assert result.exit_code == 1
     assert "Error: Configuration file" in result.output
     assert "Traceback" not in result.output
+
+
+def test_summary_shows_the_last_four_weeks_and_changes_nothing(run, world):
+    world.tempo.get_worklogs.return_value = [
+        Worklog(10, "ABC-1", 3600, date(2024, 1, 2), "work")
+    ]
+    result = run("--summary", env={"JIRA_API_TOKEN": "jt", "TEMPO_API_TOKEN": "tt"})
+    assert result.exit_code == 0, result.output
+    assert world.tempo.get_worklogs.call_count == 4
+    assert world.tempo.get_timesheet_state.call_count == 4
+    assert "Week 1 / 2024" in result.output
+    assert "1h 00m" in result.output
+    world.reader.get_entries.assert_not_called()
+    world.tempo.create_worklog.assert_not_called()
+    world.tempo.delete_worklog.assert_not_called()
+
+
+def test_print_tempo_shows_the_tempo_worklogs_and_changes_nothing(run, world):
+    world.tempo.get_worklogs.return_value = [
+        Worklog(10, "ABC-1", 3600, date(2024, 1, 2), "work")
+    ]
+    # no Odoo password: the command does not need Odoo
+    result = run("--print-tempo", env={"JIRA_API_TOKEN": "jt", "TEMPO_API_TOKEN": "tt"})
+    assert result.exit_code == 0, result.output
+    assert "ABC-1" in result.output and "Total 1h 00m" in result.output
+    assert "Timesheet week 1 is in state OPEN" in result.output
+    assert "Skipping Odoo attendances" not in result.output
+    world.reader.get_entries.assert_not_called()
+    world.tempo.create_worklog.assert_not_called()
+    world.tempo.delete_worklog.assert_not_called()

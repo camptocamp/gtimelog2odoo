@@ -10,7 +10,7 @@ from rich.console import Console
 from gtimelog2odoo import ui
 from gtimelog2odoo.models import Worklog
 from gtimelog2odoo.periods import DateWindow
-from gtimelog2odoo.sync import ApplyResult, Plan
+from gtimelog2odoo.sync import ApplyResult, Plan, WeekSummary
 
 
 @pytest.fixture
@@ -200,3 +200,69 @@ class TestMessages:
     def test_success(self, out):
         ui.success("done")
         assert out.getvalue() == "✔ done\n"
+
+
+class TestSummary:
+    WINDOW = DateWindow(datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59, 59))
+
+    def test_one_block_per_week(self, out):
+        logs = [
+            Worklog(None, "ABC-1", 3600, date(2024, 1, 1), "a"),
+            Worklog(None, "ABC-2", 1800, date(2024, 1, 1), "b"),
+            Worklog(None, "ABC-1", 600, date(2024, 1, 3), "c"),
+        ]
+        ui.report_summary(
+            [
+                WeekSummary(self.WINDOW, logs, "APPROVED"),
+                WeekSummary(self.WINDOW, [], "OPEN"),
+            ]
+        )
+        text = out.getvalue()
+        assert "Week 1 / 2024" in text and "01 Jan → 07 Jan" in text
+        assert "Mon 01 Jan   1h 30m" in text
+        assert "Wed 03 Jan   0h 10m" in text
+        assert "Total        1h 40m" in text
+        assert "Timesheet week 1 is in state APPROVED" in text
+        assert "Timesheet week 1 is in state OPEN" in text
+
+    def test_durations_end_in_the_same_column(self, out):
+        logs = [
+            Worklog(None, "ABC-1", 3 * 3600 + 300, date(2024, 1, 1), "a"),
+            Worklog(None, "ABC-1", 12 * 3600, date(2024, 1, 2), "b"),
+        ]
+        ui.report_summary([WeekSummary(self.WINDOW, logs, "OPEN")])
+        lines = out.getvalue().splitlines()
+        day1 = next(line for line in lines if "Mon 01 Jan" in line)
+        day2 = next(line for line in lines if "Tue 02 Jan" in line)
+        total = next(line for line in lines if "Total" in line)
+        assert day2.endswith("12h 00m") and day1.endswith(" 3h 05m")
+        assert len(day1) == len(day2) == len(total)
+
+
+class TestTempo:
+    WINDOW = DateWindow(datetime(2024, 1, 1), datetime(2024, 1, 7, 23, 59, 59))
+
+    def test_worklogs_with_total_and_timesheet_state(self, out):
+        logs = [
+            Worklog(None, "ABC-1", 3600, date(2024, 1, 2), "first"),
+            Worklog(None, "ABC-2", 1800, date(2024, 1, 2), "second"),
+        ]
+        ui.report_tempo(logs, {}, self.WINDOW, "OPEN")
+        text = out.getvalue()
+        assert "Found in Tempo (2)" in text
+        assert "ABC-1" in text and "first" in text and "second" in text
+        assert "Total 1h 30m" in text
+        assert "Timesheet week 1 is in state OPEN" in text
+
+    def test_no_worklogs(self, out):
+        ui.report_tempo([], {}, self.WINDOW, "APPROVED")
+        text = out.getvalue()
+        assert "No worklogs in Tempo for this week." in text
+        assert "Total" not in text
+        assert "Timesheet week 1 is in state APPROVED" in text
+
+    def test_unresolved_worklogs_are_listed(self, out):
+        logs = [Worklog(None, "bad", 3600, date(2024, 1, 2), "lost")]
+        ui.report_tempo([], {"unknown issue": logs}, self.WINDOW, "OPEN")
+        text = out.getvalue()
+        assert "To check" in text and "unknown issue" in text
